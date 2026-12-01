@@ -115,7 +115,7 @@ def auto_generazione_distinta():
         write_row_bordo_moduli = RIGA_INIZIALE
         write_row_error = RIGA_INIZIALE
         flag_elmininazione = 0
-        flag_elmininazione_csv = 0
+        csv_has_rows = False
         print("")
         print("Analisi " + element)
 
@@ -190,6 +190,7 @@ def auto_generazione_distinta():
 
                             # Write csv
                             writer.writerow([row[0], row[4], "", "", row[5], "", row[13], "", row[7]])
+                            csv_has_rows = True
 
                             # if row[12] == "PreAssembl":
                             #     writer.writerow([row[0], row[4], "", "", row[5], "", row[9], "", row[7]])
@@ -231,6 +232,7 @@ def auto_generazione_distinta():
                             # Write csv
 
                             writer.writerow([row[0], row[4], "", "", row[5], "", row[13], "", row[7]])
+                            csv_has_rows = True
 
                             # if row[12] == "PreAssembl":
                             #     writer.writerow([row[0], row[4], "", "", row[5], "", row[9], "", row[7]])
@@ -270,6 +272,7 @@ def auto_generazione_distinta():
                             # Write csv
 
                             writer.writerow([row[0], row[4], "", "", row[5], "", row[13], "", row[7]])
+                            csv_has_rows = True
 
                             # if row[12] == "PreAssembl":
                             #     writer.writerow([row[0], row[4], "", "", row[5], "", row[9], "", row[7]])
@@ -310,6 +313,7 @@ def auto_generazione_distinta():
                             # Write csv
 
                             writer.writerow([row[0], row[4], "", "", row[5], "", row[13], "", row[7]])
+                            csv_has_rows = True
 
                             # if row[12] == "PreAssembl":
                             #     writer.writerow([row[0], row[4], "", "", row[5], "", row[9], "", row[7]])
@@ -362,6 +366,7 @@ def auto_generazione_distinta():
                             # Write csv
 
                             writer.writerow([row[0], row[4], "", "", row[5], "", row[13], "", row[7]])
+                            csv_has_rows = True
 
                             # if row[12] == "PreAssembl":
                             #     writer.writerow([row[0], row[4], "", "", row[5], "", row[9], "", row[7]])
@@ -439,21 +444,16 @@ def auto_generazione_distinta():
                     print("Creazione del file .pdf completata")
                 print("Creazione del file .xlsx completata")
 
-        os.replace(csv_temporary, output_name_file_csv_nav)
-
-        with open(output_name_file_csv_nav, 'r') as file:
-            data = csv.reader(file)
-
-            row_count = sum(1 for row in data)
-
-            if row_count > 1:
-                flag_elmininazione_csv = 1
-
-        if not flag_elmininazione_csv:
-            os.remove(output_name_file_csv_nav)
-            print("File .csv non generato per assenza di componenti")
-        else:
+        if csv_has_rows:
+            os.replace(csv_temporary, output_name_file_csv_nav)
             print("Creazione del file .csv completata")
+        else:
+            os.remove(csv_temporary)
+            try:
+                os.remove(output_name_file_csv_nav)
+            except FileNotFoundError:
+                pass
+            print("File .csv non generato per assenza di componenti")
 
 
     print("\nGenerazione distinta completata!")
