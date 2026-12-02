@@ -8,7 +8,6 @@ L'avvio apre un'interfaccia grafica con la cartella di lavoro, sette fasi, avanz
 
 - Windows con Microsoft Excel installato: `main.py` usa Excel via COM per aggiornare i valori calcolati nel workbook.
 - Accesso alla condivisione `\\ccesrv00\Progettazione Elettrica\Commesse\Z_TEMPLATE_AUTOGENERAZIONE_DISTINTA`.
-- La mappatura dei luoghi rimane quella esistente in `luoghi.json` sulla condivisione aziendale. Non è stata modificata né sostituita.
 
 ## Avvio
 
@@ -21,7 +20,7 @@ python main.py
 
 Eseguire da questa cartella con una copia di lavoro della distinta. Il processo produce file e cartelle accanto al workbook.
 
-Per ricreare l'eseguibile grafico, installare `requirements-build.txt` e lanciare `pyinstaller --noconfirm main.spec`. Lasciare il workbook accanto a `GeneratoreDistinta.exe`; la mappatura e i modelli restano sulla condivisione aziendale.
+Per ricreare l'eseguibile grafico, installare `requirements-build.txt` e lanciare `pyinstaller --noconfirm main.spec`. Lasciare il workbook accanto a `GeneratoreDistinta.exe`; i modelli Excel restano sulla condivisione aziendale.
 
 ## Modifiche applicate
 
@@ -37,4 +36,14 @@ Per ricreare l'eseguibile grafico, installare `requirements-build.txt` e lanciar
 - riuso del workbook generato in memoria per il controllo di righe vuote;
 - utility duplicate raccolte in `utility.py`; `utility2.py` resta come shim per compatibilità.
 
-Le regole di classificazione e i nomi dei luoghi nei generatori sono rimasti invariati.
+## Suddivisione per luogo
+
+Le distinte standard e kit ricavano il luogo dalla colonna D del workbook.
+Il codice prima del primo punto identifica il gruppo. Per esempio, `M03`,
+`M03.E` e `M03.E.1` producono una sola distinta `M03`. La colonna D esportata
+conserva il codice completo. La stessa regola vale per i codici storici `C`
+e `BM` presenti nel workbook incluso.
+
+Per ogni gruppo si generano XLSX, PDF e un CSV NAVISION denominato
+`<commessa-o-kit>_<luogo>.csv`. Per evitare di mescolare output precedenti
+con la nuova suddivisione, partire da una cartella di lavoro pulita.
