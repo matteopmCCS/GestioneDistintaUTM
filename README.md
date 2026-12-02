@@ -55,8 +55,11 @@ Le righe dalla 4 in poi con `RN` o `XM` in colonna B confluiscono in
 `COMPOSIZIONE_DISTINTE/tubazioni e raccorderia.xlsx` al posto degli export
 per luogo. `COMPOSIZIONE_DISTINTE/errori.xlsx` raccoglie le righe con E o F
 vuota e quelle in cui A o B è vuota oppure B non inizia con il valore di A.
-Segnala anche le ripetizioni dell'intestazione della riga 3, che vengono
+Segnala anche le righe con una quantità diversa da 1, vuota o non numerica
+in colonna J (Qtà), e quelle contrassegnate con `X` in colonna O (Obsoleto).
+Ogni riga sorgente viene riportata una sola volta, anche con più anomalie.
+Raccoglie le ripetizioni dell'intestazione della riga 3, che vengono
 escluse dalle distinte e dal controllo della colonna Q.
 Se una o due celle Q differiscono dalla maggioranza delle celle Q
-compilate, il file raccoglie anche tutte le righe con Q compilata, una sola
-volta per riga. I due file comprendono sia le righe standard sia quelle kit.
+compilate, il file raccoglie anche tutte le righe con Q compilata.
+I due file comprendono sia le righe standard sia quelle kit.
