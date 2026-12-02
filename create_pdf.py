@@ -2,7 +2,7 @@ from utility import *
 from fpdf import *
 
 
-def create_pdf(fname):
+def create_pdf(fname, *, include_rows_without_page=False):
 
     #fname = 'COMPOSIZIONE_DISTINTE\\N153_Distinta_Articoli_Posizioni_elettrom.xlsx'
 
@@ -74,9 +74,9 @@ def create_pdf(fname):
     count = 0
     count_1 = 0
     count_page = 1
-    for row in data:
+    for row_index, row in enumerate(data):
         count = 0
-        if (row[0] != ''):
+        if row[0] != '' or (include_rows_without_page and row_index >= 3):
             for datum in row:
                 if count == 0:
                     col_width = epw / 39 #larghezza colonna Pag

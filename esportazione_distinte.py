@@ -72,9 +72,13 @@ def genera_file_speciali(source, commessa, data_creazione, directory):
         destination = directory / filename
         if records:
             salva_distinta(records, commessa, data_creazione, destination, intestazione=header)
+            if filename == FILE_TUBAZIONI:
+                create_pdf(str(destination), include_rows_without_page=True)
             print(f"  {filename}: {len(records)} righe", flush=True)
         else:
             destination.unlink(missing_ok=True)
+            if filename == FILE_TUBAZIONI:
+                destination.with_suffix(".pdf").unlink(missing_ok=True)
 
 
 def genera_file_per_luogo(rows, commessa, data_creazione, directory, intestazioni_csv):

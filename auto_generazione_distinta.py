@@ -42,13 +42,16 @@ def auto_generazione_distinta():
     rows = get_structure_from_xlsx(WORKBOOK_NAME)
     commessa = rows[0][5].split("_")[0]
     data_creazione = rows[1][5]
+    file_speciali = (
+        FILE_ERRORI, FILE_TUBAZIONI, Path(FILE_TUBAZIONI).with_suffix(".pdf").name,
+    )
 
     for directory in (Path("COMPOSIZIONE_DISTINTE"), Path("NAVISION")):
         directory.mkdir(exist_ok=True)
         for file in directory.iterdir():
             if (
                 commessa not in file.name and file.is_file()
-                and file.name not in (FILE_ERRORI, FILE_TUBAZIONI)
+                and file.name not in file_speciali
             ):
                 archive = directory / "OLD"
                 archive.mkdir(exist_ok=True)
