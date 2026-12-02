@@ -1,4 +1,4 @@
-from utility import *
+from utility import WORKBOOK_NAME, WORKBOOK_STEM
 from shutil import copyfile
 import os
 
@@ -11,5 +11,5 @@ def update_history():
         if os.path.isfile(item_path):
             count = count + 1
 
-    copyfile('CCS_Distinta articoli Posizioni.xlsx',
-             'STORICO_DISTINTE\\CCS_Distinta articoli Posizioni_' + str(count) + '.xlsx')
+    copyfile(WORKBOOK_NAME,
+             os.path.join(directory_path, f"{WORKBOOK_STEM}_{count}.xlsx"))

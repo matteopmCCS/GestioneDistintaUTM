@@ -10,6 +10,8 @@ from functools import lru_cache
 from openpyxl import load_workbook
 
 
+WORKBOOK_STEM = "Distinta articoli"
+WORKBOOK_NAME = f"{WORKBOOK_STEM}.xlsx"
 EXPECTED_COLUMNS = 16
 VERSIONED_XLSX = re.compile(r"^(?P<base>.+)_(?P<version>\d+)\.xlsx$", re.IGNORECASE)
 _DIGITS = re.compile(r"\D+")
@@ -30,7 +32,7 @@ def get_structure_from_xlsx(fname):
         raise FileNotFoundError(f"File distinta non trovato: {path}")
 
     stat = path.stat()
-    if path.name.casefold() == "ccs_distinta articoli posizioni.xlsx":
+    if path.name.casefold() == WORKBOOK_NAME.casefold():
         cached_rows = _read_main_structure_cached(str(path), stat.st_mtime_ns, stat.st_size)
         return [list(row) for row in cached_rows]
     return [list(row) for row in _read_structure(str(path))]
@@ -51,8 +53,13 @@ def _read_structure(path):
              if column >= EXPECTED_COLUMNS and str(title).strip().casefold() == "kit"),
             EXPECTED_COLUMNS,
         )
+        source_workbook = Path(path).name.casefold() == WORKBOOK_NAME.casefold()
+        width = max(kit_column, len(header)) if source_workbook else kit_column
         structure = []
-        for values in sheet.iter_rows(min_col=1, max_col=kit_column, values_only=True):
+        values_by_row = sheet.iter_rows(min_col=1, max_col=width, values_only=True)
+        for row_number, values in enumerate(values_by_row, start=1):
+            if source_workbook and row_number > 3 and values == header:
+                continue
             fields = (*values[:EXPECTED_COLUMNS - 1], values[kit_column - 1])
             row = ["" if value is None else str(value) for value in fields]
             if any(value != "" for value in row):
@@ -82,14 +89,6 @@ def is_valid_article_number(value, limit=None):
     """Verifica che il valore contenga cifre, con un limite massimo facoltativo."""
     digits = _DIGITS.sub("", str(value or ""))
     return bool(digits) and (limit is None or int(digits) < limit)
-
-
-def is_valid_quantity(value):
-    """Accetta quantità intere almeno pari a uno, senza interrompere il flusso."""
-    try:
-        return int(str(value).strip()) >= 1
-    except (TypeError, ValueError):
-        return False
 
 
 def save_workbook_atomic(workbook, destination):
