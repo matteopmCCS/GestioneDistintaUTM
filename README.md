@@ -18,7 +18,7 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
-Eseguire da questa cartella con una copia di lavoro della distinta. Il processo produce file e cartelle accanto al workbook.
+Eseguire da questa cartella con una copia di lavoro chiamata `Distinta articoli.xlsx`. Il processo produce file e cartelle accanto al workbook.
 
 Per ricreare l'eseguibile grafico, installare `requirements-build.txt` e lanciare `pyinstaller --noconfirm main.spec`. Lasciare il workbook accanto a `GeneratoreDistinta.exe`; i modelli Excel restano sulla condivisione aziendale.
 
@@ -49,3 +49,13 @@ storico (P) sia in quello aggiornato (R).
 Per ogni gruppo si generano XLSX, PDF e un CSV NAVISION denominato
 `<commessa-o-kit>_<luogo>.csv`. Per evitare di mescolare output precedenti
 con la nuova suddivisione, partire da una cartella di lavoro pulita.
+
+Le righe dalla 4 in poi con `RN` o `XM` in colonna B confluiscono in
+`COMPOSIZIONE_DISTINTE/tubazioni e raccorderia.xlsx` al posto degli export
+per luogo. `COMPOSIZIONE_DISTINTE/errori.xlsx` raccoglie le righe con E o F
+vuota e quelle in cui A o B è vuota oppure B non inizia con il valore di A.
+Segnala anche le ripetizioni dell'intestazione della riga 3, che vengono
+escluse dalle distinte e dal controllo della colonna Q.
+Se una o due celle Q differiscono dalla maggioranza delle celle Q
+compilate, il file raccoglie anche tutte le righe con Q compilata, una sola
+volta per riga. I due file comprendono sia le righe standard sia quelle kit.

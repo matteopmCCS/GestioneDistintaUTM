@@ -3,22 +3,26 @@
 import shutil
 from pathlib import Path
 
-from esportazione_distinte import genera_file_per_luogo
-from utility import get_structure_from_xlsx, removeKit
+from esportazione_distinte import (
+    FILE_ERRORI,
+    FILE_TUBAZIONI,
+    genera_file_per_luogo,
+    genera_file_speciali,
+)
+from utility import WORKBOOK_NAME, get_structure_from_xlsx, removeKit
 
 
 def preview():
     import pythoncom
     import win32com.client
 
-    fname = 'CCS_Distinta articoli Posizioni.xlsx'
     pythoncom.CoInitialize()
     excel_app = None
     excel_book = None
     try:
         excel_app = win32com.client.DispatchEx("Excel.Application")
         excel_app.Visible = False
-        excel_book = excel_app.Workbooks.Open(str(Path(fname).resolve()))
+        excel_book = excel_app.Workbooks.Open(str(Path(WORKBOOK_NAME).resolve()))
         excel_book.Save()
     finally:
         try:
@@ -35,21 +39,26 @@ def preview():
 def auto_generazione_distinta():
     print("Generazione distinta in corso...")
 
-    filename = "CCS_Distinta articoli Posizioni.xlsx"
-    rows = get_structure_from_xlsx(filename)
+    rows = get_structure_from_xlsx(WORKBOOK_NAME)
     commessa = rows[0][5].split("_")[0]
     data_creazione = rows[1][5]
 
     for directory in (Path("COMPOSIZIONE_DISTINTE"), Path("NAVISION")):
         directory.mkdir(exist_ok=True)
         for file in directory.iterdir():
-            if commessa not in file.name and file.is_file():
+            if (
+                commessa not in file.name and file.is_file()
+                and file.name not in (FILE_ERRORI, FILE_TUBAZIONI)
+            ):
                 archive = directory / "OLD"
                 archive.mkdir(exist_ok=True)
                 shutil.move(file, archive / file.name)
     Path("STORICO_DISTINTE").mkdir(exist_ok=True)
 
-    removeKit(filename)
+    removeKit(WORKBOOK_NAME)
+    genera_file_speciali(
+        WORKBOOK_NAME, commessa, data_creazione, Path("COMPOSIZIONE_DISTINTE")
+    )
     genera_file_per_luogo(
         (row for row in rows if not row[15]),
         commessa,

@@ -1,4 +1,5 @@
 from utility import *
+from pathlib import Path
 from shutil import copyfile
 import openpyxl as opxl
 from openpyxl.styles import Font, PatternFill
@@ -8,14 +9,14 @@ import update_history as uh
 
 def controllo_commessa():
     print("\nControllo modifiche distinta in corso...", end="")
-    fname = get_last_file_version("STORICO_DISTINTE")
+    storico = Path("STORICO_DISTINTE")
+    fname = get_last_file_version(storico)
 
     #salvo il numero dell'ultima versione
-    fname_sub = fname.replace('CCS_Distinta articoli Posizioni_','')
-    num_version_storico = fname_sub.replace('.xlsx','')
+    num_version_storico = Path(fname).stem.rsplit("_", 1)[-1]
 
     flag_eliminazione = 0
-    fname_0 = 'CCS_Distinta articoli Posizioni.xlsx'
+    fname_0 = WORKBOOK_NAME
 
     commessa = get_structure_from_xlsx(fname_0)
 
@@ -23,12 +24,12 @@ def controllo_commessa():
     nome_commessa = name_commessa_entire.split("_")[0]
     data_modifica = commessa[1][5]
 
-    fname_1 = 'COMPOSIZIONE_DISTINTE\\' + nome_commessa + '_Distinta_Articoli_Posizioni.xlsx'
+    fname_1 = Path("COMPOSIZIONE_DISTINTE") / f"{nome_commessa}_Distinta_Articoli_Posizioni.xlsx"
     nuova_commessa = get_structure_from_xlsx(fname_1)
     print("nuova commessa: ", len(nuova_commessa))
     if fname != "vuoto":
 
-        fname_2 = 'STORICO_DISTINTE\\' + str(fname)
+        fname_2 = storico / fname
         fname_3 = 'MODIFICHE_DISTINTA.xlsx'
         template_con_prima_sheet = '\\\\ccesrv00\\Progettazione Elettrica\\Commesse\\Z_TEMPLATE_AUTOGENERAZIONE_DISTINTA\\Commessa_Distinta_Articoli_Posizioni_Template.xlsx'
 
@@ -406,14 +407,14 @@ def controllo_commessa():
         #wb.save(fname_3)
         if flag_eliminazione == 0:
             copyfile(fname_1,
-                     'STORICO_DISTINTE\\CCS_Distinta articoli Posizioni_' +str(int(num_version_storico)+1)+ '.xlsx')
+                     storico / f"{WORKBOOK_STEM}_{int(num_version_storico) + 1}.xlsx")
         print("completato!")
 
         #wb.create_sheet(str(int(last_sheet_name)+1))
         #wb.save(fname_3)
         #print(last_sheet)
     else:
-        copyfile(fname_1, 'STORICO_DISTINTE\\CCS_Distinta articoli Posizioni_1.xlsx')
+        copyfile(fname_1, storico / f"{WORKBOOK_STEM}_1.xlsx")
         print("Non sono presenti file nella cartella STORICO_DISTINTE")
 
 

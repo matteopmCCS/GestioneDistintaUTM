@@ -4,13 +4,13 @@ from pathlib import Path
 from shutil import copyfile
 
 from esportazione_distinte import genera_file_per_luogo, salva_distinta
-from utility import get_structure_from_xlsx
+from utility import WORKBOOK_NAME, WORKBOOK_STEM, get_structure_from_xlsx
 
 
 def auto_generazione_distinta_kit():
     print("\nGenerazione distinta kit in corso...")
 
-    rows = get_structure_from_xlsx("CCS_Distinta articoli Posizioni.xlsx")
+    rows = get_structure_from_xlsx(WORKBOOK_NAME)
     data_creazione = rows[1][5]
     rows_by_kit = {}
     for row in rows:
@@ -24,7 +24,7 @@ def auto_generazione_distinta_kit():
         for subdirectory in ("COMPOSIZIONE_DISTINTE", "NAVISION", "STORICO_DISTINTE"):
             (directory / subdirectory).mkdir(parents=True, exist_ok=True)
 
-        riepilogo = directory / f"CCS_Distinta articoli Posizioni_{kit}.xlsx"
+        riepilogo = directory / f"{WORKBOOK_STEM}_{kit}.xlsx"
         salva_distinta(kit_rows, kit, data_creazione, riepilogo)
         copyfile(
             riepilogo,

@@ -10,7 +10,7 @@ def controllo_colori_kit():
 
 
 
-    origin_file = 'CCS_Distinta articoli Posizioni.xlsx'
+    origin_file = WORKBOOK_NAME
     struct_commessa = get_structure_from_xlsx(origin_file)
     kits = []
     kits_column = [row[15] for row in struct_commessa]

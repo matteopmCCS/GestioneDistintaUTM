@@ -1,4 +1,5 @@
 from utility import *
+from pathlib import Path
 from shutil import copyfile
 import openpyxl as opxl
 from openpyxl.styles import Font, PatternFill
@@ -8,7 +9,7 @@ import update_history_kit as uhk
 
 def controllo_commessa_kit():
 
-    origin_file = 'CCS_Distinta articoli Posizioni.xlsx'
+    origin_file = WORKBOOK_NAME
     struct_commessa = get_structure_from_xlsx(origin_file)
     kits = []
     kits_column = [row[15] for row in struct_commessa]
@@ -22,20 +23,19 @@ def controllo_commessa_kit():
     for kit in kits_diff:
 
         print("Controllo modifiche kit " + kit+" in corso...",end="")
-        fname = get_last_file_version(kit + "\\STORICO_DISTINTE")
+        directory = Path(kit)
+        storico = directory / "STORICO_DISTINTE"
+        riepilogo = directory / f"{WORKBOOK_STEM}_{kit}.xlsx"
+        fname = get_last_file_version(storico)
 
         # salvo il numero dell'ultima versione
-        lastchar = fname.rfind('_')
-        substring = fname[lastchar+1:]
-        #fname_sub = fname.replace(str(''+kit+'\\CCS_Distinta articoli Posizioni_'+kit+"_"), '')
-        num_version_storico = substring.replace('.xlsx', '')
+        num_version_storico = Path(fname).stem.rsplit("_", 1)[-1]
         flag_eliminazione = 0
         RIGA_INIZIALE = 4
         if fname != "vuoto":
 
-            fname_1 = kit + '\\CCS_Distinta articoli Posizioni_' + kit + '.xlsx'
-
-            fname_2 = kit + '\\STORICO_DISTINTE\\' + str(fname)
+            fname_1 = riepilogo
+            fname_2 = storico / fname
             fname_3 = kit + '\\MODIFICHE_DISTINTA_' + kit + '.xlsx'
             template_con_prima_sheet = '\\\\ccesrv00\\Progettazione Elettrica\\Commesse\\Z_TEMPLATE_AUTOGENERAZIONE_DISTINTA\\Commessa_Distinta_Articoli_Posizioni_Template.xlsx'
 
@@ -417,16 +417,15 @@ def controllo_commessa_kit():
                     save_workbook_atomic(wb, fname_3)
             if flag_eliminazione == 0:
 
-                copyfile('CCS_Distinta articoli Posizioni.xlsx',
-                         kit+'\\STORICO_DISTINTE\\CCS_Distinta articoli Posizioni_' +kit+"_"+str(int(num_version_storico)+1) + '.xlsx')
+                copyfile(WORKBOOK_NAME,
+                         storico / f"{WORKBOOK_STEM}_{kit}_{int(num_version_storico) + 1}.xlsx")
 
             print("completato!")
             # wb.create_sheet(str(int(last_sheet)+1))
             # wb.save(fname_3)
             # print(last_sheet)
         else:
-            copyfile(kit + '\\CCS_Distinta articoli Posizioni_' + kit + '.xlsx',
-                     kit + '\\STORICO_DISTINTE\\CCS_Distinta articoli Posizioni_' + kit + '_1.xlsx')
+            copyfile(riepilogo, storico / f"{WORKBOOK_STEM}_{kit}_1.xlsx")
             print("Non sono presenti file nella cartella STORICO_DISTINTE")
 
 
