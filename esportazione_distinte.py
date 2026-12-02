@@ -4,6 +4,7 @@ import csv
 import os
 import re
 from collections import Counter, defaultdict
+from decimal import Decimal, InvalidOperation
 
 from openpyxl import load_workbook
 
@@ -42,6 +43,13 @@ def has_value(value):
     return value is not None and (not isinstance(value, str) or bool(value.strip()))
 
 
+def is_unit_quantity(value):
+    try:
+        return Decimal(str(value).strip().replace(",", ".")) == 1
+    except InvalidOperation:
+        return False
+
+
 def genera_file_speciali(source, commessa, data_creazione, directory):
     workbook = load_workbook(source, read_only=True, data_only=True)
     try:
@@ -66,6 +74,8 @@ def genera_file_speciali(source, commessa, data_creazione, directory):
         or not has_value(row[4]) or not has_value(row[5])
         or not has_value(row[0]) or not has_value(row[1])
         or not str(row[1]).strip().startswith(str(row[0]).strip())
+        or not is_unit_quantity(row[9])
+        or str(row[14]).strip().upper() == "X"
         or (segnala_q and has_value(row[16]))
     ]
     for filename, records in ((FILE_TUBAZIONI, tubazioni), (FILE_ERRORI, errori)):
