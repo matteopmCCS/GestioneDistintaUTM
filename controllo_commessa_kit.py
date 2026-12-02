@@ -38,7 +38,6 @@ def controllo_commessa_kit():
             fname_2 = kit + '\\STORICO_DISTINTE\\' + str(fname)
             fname_3 = kit + '\\MODIFICHE_DISTINTA_' + kit + '.xlsx'
             template_con_prima_sheet = '\\\\ccesrv00\\Progettazione Elettrica\\Commesse\\Z_TEMPLATE_AUTOGENERAZIONE_DISTINTA\\Commessa_Distinta_Articoli_Posizioni_Template.xlsx'
-            json_tipi_path = '\\\\ccesrv00\\Progettazione Elettrica\\Commesse\\Z_TEMPLATE_AUTOGENERAZIONE_DISTINTA\\luoghi.json'
 
             nuova_commessa = get_structure_from_xlsx(fname_1)
             vecchia_commessa = get_structure_from_xlsx(fname_2)

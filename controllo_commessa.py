@@ -31,7 +31,6 @@ def controllo_commessa():
         fname_2 = 'STORICO_DISTINTE\\' + str(fname)
         fname_3 = 'MODIFICHE_DISTINTA.xlsx'
         template_con_prima_sheet = '\\\\ccesrv00\\Progettazione Elettrica\\Commesse\\Z_TEMPLATE_AUTOGENERAZIONE_DISTINTA\\Commessa_Distinta_Articoli_Posizioni_Template.xlsx'
-        json_tipi_path = '\\\\ccesrv00\\Progettazione Elettrica\\Commesse\\Z_TEMPLATE_AUTOGENERAZIONE_DISTINTA\\luoghi.json'
 
         vecchia_commessa = get_structure_from_xlsx(fname_2)
         print("vecchia commessa: ", len(vecchia_commessa))

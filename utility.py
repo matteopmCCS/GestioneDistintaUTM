@@ -20,7 +20,7 @@ TEMPLATE_PATH = Path(
 
 
 def get_structure_from_xlsx(fname):
-    """Restituisce le prime 16 colonne come stringhe, ignorando righe vuote.
+    """Restituisce le colonne da A a O e la colonna Kit come stringhe.
 
     Mantiene il formato storico (lista di liste) usato dai moduli esistenti.
     Il workbook viene letto in modalità streaming e sempre chiuso.
@@ -45,9 +45,16 @@ def _read_structure(path):
     workbook = load_workbook(filename=path, data_only=True, read_only=True)
     try:
         sheet = workbook.worksheets[0]
+        header = next(sheet.iter_rows(min_row=3, max_row=3, values_only=True), ())
+        kit_column = next(
+            (column for column, title in enumerate(header, start=1)
+             if column >= EXPECTED_COLUMNS and str(title).strip().casefold() == "kit"),
+            EXPECTED_COLUMNS,
+        )
         structure = []
-        for values in sheet.iter_rows(min_col=1, max_col=EXPECTED_COLUMNS, values_only=True):
-            row = ["" if value is None else str(value) for value in values]
+        for values in sheet.iter_rows(min_col=1, max_col=kit_column, values_only=True):
+            fields = (*values[:EXPECTED_COLUMNS - 1], values[kit_column - 1])
+            row = ["" if value is None else str(value) for value in fields]
             if any(value != "" for value in row):
                 structure.append(tuple(row))
         return tuple(structure)
@@ -71,10 +78,10 @@ def index_rows_by_identity(rows, include_kit=False):
     return indexed
 
 
-def is_valid_article_number(value, limit=5000):
-    """Replica il limite storico ma tratta in modo sicuro codici non numerici."""
+def is_valid_article_number(value, limit=None):
+    """Verifica che il valore contenga cifre, con un limite massimo facoltativo."""
     digits = _DIGITS.sub("", str(value or ""))
-    return bool(digits) and int(digits) < limit
+    return bool(digits) and (limit is None or int(digits) < limit)
 
 
 def is_valid_quantity(value):
