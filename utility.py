@@ -78,10 +78,10 @@ def index_rows_by_identity(rows, include_kit=False):
     return indexed
 
 
-def is_valid_article_number(value, limit=5000):
-    """Replica il limite storico ma tratta in modo sicuro codici non numerici."""
+def is_valid_article_number(value, limit=None):
+    """Verifica che il valore contenga cifre, con un limite massimo facoltativo."""
     digits = _DIGITS.sub("", str(value or ""))
-    return bool(digits) and int(digits) < limit
+    return bool(digits) and (limit is None or int(digits) < limit)
 
 
 def is_valid_quantity(value):
