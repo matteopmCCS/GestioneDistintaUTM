@@ -16,9 +16,8 @@ from openpyxl.utils import get_column_letter
 from openpyxl.utils.units import pixels_to_EMU
 from PIL import ImageFont
 
+from workbook_name import WORKBOOK_NAME, WORKBOOK_STEM
 
-WORKBOOK_STEM = "Distinta articoli"
-WORKBOOK_NAME = f"{WORKBOOK_STEM}.xlsx"
 EXPECTED_COLUMNS = 16
 VERSIONED_XLSX = re.compile(r"^(?P<base>.+)_(?P<version>\d+)\.xlsx$", re.IGNORECASE)
 _DIGITS = re.compile(r"\D+")

@@ -10,7 +10,7 @@ import traceback
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-from utility import WORKBOOK_NAME
+from workbook_name import WORKBOOK_NAME
 
 
 class _QueueWriter:

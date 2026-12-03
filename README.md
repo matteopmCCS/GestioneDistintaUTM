@@ -23,6 +23,8 @@ Eseguire da questa cartella con una copia di lavoro chiamata `Distinta articoli.
 
 Per ricreare l'eseguibile grafico, installare `requirements-build.txt` e lanciare `pyinstaller --noconfirm main.spec`. Lasciare il workbook accanto a `GeneratoreDistinta.exe`; i modelli Excel restano sulla condivisione aziendale.
 
+Per la versione ad avvio rapido, eseguire `pyinstaller --noconfirm main.spec -- --onedir`. Conservare la cartella `_internal` accanto a `GeneratoreDistinta.exe` e avviare il programma dopo aver estratto l'intero pacchetto.
+
 ## Modifiche applicate
 
 - lettura Excel in streaming e chiusura esplicita del workbook;

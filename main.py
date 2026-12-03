@@ -3,29 +3,26 @@
 import logging
 import sys
 
-import auto_generazione_distinta as agd
-import auto_generazione_distinta_kit as agdk
-import controllo_commessa as cc
-import controllo_commessa_kit as cck
-import controllo_colori as ccol
-import controllo_colori_kit as ccolk
-
-
-STAGES = (
-    ("Aggiornamento formule Excel", agd.preview),
-    ("Generazione distinte standard", agd.auto_generazione_distinta),
-    ("Confronto storico standard", cc.controllo_commessa),
-    ("Controllo colori standard", ccol.controllo_colori),
-    ("Generazione distinte kit", agdk.auto_generazione_distinta_kit),
-    ("Confronto storico kit", cck.controllo_commessa_kit),
-    ("Controllo colori kit", ccolk.controllo_colori_kit),
-)
-
-
 def run_pipeline(on_stage=None):
-    """Esegue le stesse operazioni, nello stesso ordine, della versione precedente."""
-    total = len(STAGES)
-    for index, (description, operation) in enumerate(STAGES, start=1):
+    """Carica le librerie di elaborazione quando viene avviata la distinta."""
+    import auto_generazione_distinta as agd
+    import auto_generazione_distinta_kit as agdk
+    import controllo_commessa as cc
+    import controllo_commessa_kit as cck
+    import controllo_colori as ccol
+    import controllo_colori_kit as ccolk
+
+    stages = (
+        ("Aggiornamento formule Excel", agd.preview),
+        ("Generazione distinte standard", agd.auto_generazione_distinta),
+        ("Confronto storico standard", cc.controllo_commessa),
+        ("Controllo colori standard", ccol.controllo_colori),
+        ("Generazione distinte kit", agdk.auto_generazione_distinta_kit),
+        ("Confronto storico kit", cck.controllo_commessa_kit),
+        ("Controllo colori kit", ccolk.controllo_colori_kit),
+    )
+    total = len(stages)
+    for index, (description, operation) in enumerate(stages, start=1):
         if on_stage:
             on_stage(index, total, description)
         print(f"\nFase {index}/{total}: {description}")

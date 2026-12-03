@@ -1,5 +1,8 @@
 # -*- mode: python ; coding: utf-8 -*-
 
+import sys
+
+standalone = '--onedir' not in sys.argv[1:]
 
 a = Analysis(
     ['main.py'],
@@ -20,8 +23,8 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.datas,
+    a.binaries if standalone else [],
+    a.datas if standalone else [],
     [],
     name='GeneratoreDistinta',
     debug=False,
@@ -36,4 +39,8 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    exclude_binaries=not standalone,
 )
+
+if not standalone:
+    app = COLLECT(exe, a.binaries, a.datas, name='GeneratoreDistinta')
