@@ -16,7 +16,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.utils.units import pixels_to_EMU
 from PIL import ImageFont
 
-from workbook_name import WORKBOOK_NAME, WORKBOOK_STEM
+from workbook_name import WORKBOOK_STEM
 
 EXPECTED_COLUMNS = 16
 VERSIONED_XLSX = re.compile(r"^(?P<base>.+)_(?P<version>\d+)\.xlsx$", re.IGNORECASE)
@@ -27,7 +27,7 @@ TEMPLATE_PATH = Path(
 )
 
 
-def get_structure_from_xlsx(fname):
+def get_structure_from_xlsx(fname, *, source=False):
     """Restituisce le colonne da A a O e la colonna Kit come stringhe.
 
     Mantiene il formato storico (lista di liste) usato dai moduli esistenti.
@@ -37,8 +37,8 @@ def get_structure_from_xlsx(fname):
     if not path.is_file():
         raise FileNotFoundError(f"File distinta non trovato: {path}")
 
-    stat = path.stat()
-    if path.name.casefold() == WORKBOOK_NAME.casefold():
+    if source:
+        stat = path.stat()
         cached_rows = _read_main_structure_cached(str(path), stat.st_mtime_ns, stat.st_size)
         return [list(row) for row in cached_rows]
     return [list(row) for row in _read_structure(str(path))]
@@ -46,7 +46,7 @@ def get_structure_from_xlsx(fname):
 
 @lru_cache(maxsize=1)
 def _read_main_structure_cached(path, modified_ns, file_size):
-    return _read_structure(path)
+    return _read_structure(path, source=True)
 
 
 def get_kit_index(header):
@@ -57,18 +57,17 @@ def get_kit_index(header):
     )
 
 
-def _read_structure(path):
+def _read_structure(path, *, source=False):
     workbook = load_workbook(filename=path, data_only=True, read_only=True)
     try:
         sheet = workbook.worksheets[0]
         header = next(sheet.iter_rows(min_row=3, max_row=3, values_only=True), ())
         kit_column = get_kit_index(header) + 1
-        source_workbook = Path(path).name.casefold() == WORKBOOK_NAME.casefold()
-        width = max(kit_column, len(header)) if source_workbook else kit_column
+        width = max(kit_column, len(header)) if source else kit_column
         structure = []
         values_by_row = sheet.iter_rows(min_col=1, max_col=width, values_only=True)
         for row_number, values in enumerate(values_by_row, start=1):
-            if source_workbook and row_number > 3 and values == header:
+            if source and row_number > 3 and values == header:
                 continue
             fields = (*values[:EXPECTED_COLUMNS - 1], values[kit_column - 1])
             row = ["" if value is None else str(value) for value in fields]
@@ -230,7 +229,7 @@ def get_last_file_version(path):
 
 def removeKit(filename):
     """Crea nella cartella di output la distinta contenente solo righe non kit."""
-    rows = get_structure_from_xlsx(filename)
+    rows = get_structure_from_xlsx(filename, source=True)
     if len(rows) < 2:
         raise ValueError(f"La distinta {filename} non contiene intestazione e data attese")
 

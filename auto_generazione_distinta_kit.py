@@ -4,14 +4,14 @@ from pathlib import Path
 from shutil import copyfile
 
 from esportazione_distinte import genera_file_per_luogo, leggi_distinta_sorgente, salva_distinta
-from utility import WORKBOOK_NAME, WORKBOOK_STEM, get_kit_index, get_structure_from_xlsx
+from utility import WORKBOOK_STEM, get_kit_index, get_structure_from_xlsx
 
 
-def auto_generazione_distinta_kit():
+def auto_generazione_distinta_kit(workbook_path):
     print("\nGenerazione distinta kit in corso...")
 
-    data_creazione = get_structure_from_xlsx(WORKBOOK_NAME)[1][5]
-    header, rows = leggi_distinta_sorgente(WORKBOOK_NAME)
+    data_creazione = get_structure_from_xlsx(workbook_path, source=True)[1][5]
+    header, rows = leggi_distinta_sorgente(workbook_path)
     kit_index = get_kit_index(header)
     rows_by_kit = {}
     for row in rows:
