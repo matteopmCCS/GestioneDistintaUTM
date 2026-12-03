@@ -4,7 +4,6 @@ import shutil
 from pathlib import Path
 
 from esportazione_distinte import (
-    FILE_ERRORI,
     FILE_TUBAZIONI,
     genera_file_per_luogo,
     genera_file_speciali,
@@ -44,7 +43,7 @@ def auto_generazione_distinta(workbook_path):
     commessa = rows[0][5].split("_")[0]
     data_creazione = rows[1][5]
     file_speciali = (
-        FILE_ERRORI, FILE_TUBAZIONI, Path(FILE_TUBAZIONI).with_suffix(".pdf").name,
+        FILE_TUBAZIONI, Path(FILE_TUBAZIONI).with_suffix(".pdf").name,
     )
 
     for directory in (Path("COMPOSIZIONE_DISTINTE"), Path("NAVISION")):

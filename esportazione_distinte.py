@@ -14,7 +14,6 @@ from utility import TEMPLATE_PATH, save_workbook_atomic
 
 LUOGO_BASE = re.compile(r'M[^\s<>:"/\\|?*\x00-\x1f]*')
 FILE_TUBAZIONI = "tubazioni e raccorderia.xlsx"
-FILE_ERRORI = "errori.xlsx"
 
 
 def salva_distinta(rows, commessa, data_creazione, destination, *, intestazione=None):
@@ -83,7 +82,8 @@ def genera_file_speciali(header, rows, commessa, data_creazione, directory):
         or str(row[14]).strip().upper() == "X"
         or (segnala_q and has_value(row[16]) and row[16] != dominant_value)
     ]
-    for filename, records in ((FILE_TUBAZIONI, tubazioni), (FILE_ERRORI, errori)):
+    file_errori = f"{commessa}_Distinta_Articoli_Posizioni_errori.xlsx"
+    for filename, records in ((FILE_TUBAZIONI, tubazioni), (file_errori, errori)):
         destination = directory / filename
         if records:
             salva_distinta(records, commessa, data_creazione, destination, intestazione=header)
