@@ -7,8 +7,14 @@ import os
 import tempfile
 from copy import deepcopy
 from functools import lru_cache
+from math import ceil
 
 from openpyxl import load_workbook
+from openpyxl.drawing.spreadsheet_drawing import OneCellAnchor, TwoCellAnchor
+from openpyxl.drawing.xdr import XDRPositiveSize2D
+from openpyxl.utils import get_column_letter
+from openpyxl.utils.units import pixels_to_EMU
+from PIL import ImageFont
 
 
 WORKBOOK_STEM = "Distinta articoli"
@@ -16,6 +22,7 @@ WORKBOOK_NAME = f"{WORKBOOK_STEM}.xlsx"
 EXPECTED_COLUMNS = 16
 VERSIONED_XLSX = re.compile(r"^(?P<base>.+)_(?P<version>\d+)\.xlsx$", re.IGNORECASE)
 _DIGITS = re.compile(r"\D+")
+EXCEL_DIGIT_WIDTH = 7  # Pixel per cifre del font standard Calibri 11 (96 dpi).
 TEMPLATE_PATH = Path(
     r"Y:\Commesse\Z_TEMPLATE_AUTOGENERAZIONE_DISTINTA\Modello_Distinta_Posizioni_UTM.xlsx"
 )
@@ -95,6 +102,78 @@ def is_valid_article_number(value, limit=None):
     return bool(digits) and (limit is None or int(digits) < limit)
 
 
+@lru_cache(maxsize=32)
+def _column_measurement_font(size, bold, italic):
+    calibri_suffix = {(False, False): "", (True, False): "b",
+                      (False, True): "i", (True, True): "z"}
+    style = ("Bold" if bold else "") + ("Italic" if italic else "") or "Regular"
+    for filename in (f"calibri{calibri_suffix[bold, italic]}.ttf", f"LiberationSans-{style}.ttf"):
+        try:
+            return ImageFont.truetype(filename, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=size)
+
+
+def _widths_under_images(sheet):
+    """Riserva lo spazio delle immagini e conserva la loro dimensione fissa."""
+    default_width = sheet.sheet_format.defaultColWidth or 8.43
+
+    def column_width(index):
+        dimension = sheet.column_dimensions.get(get_column_letter(index))
+        return dimension.width if dimension is not None else default_width
+
+    reserved = {}
+    for image in sheet._images:
+        anchor = image.anchor
+        if isinstance(anchor, TwoCellAnchor) and anchor.editAs == "oneCell" and anchor.pic is not None:
+            transform = anchor.pic.spPr.xfrm
+            if transform is not None and transform.ext is not None:
+                size = XDRPositiveSize2D(cx=transform.ext.cx, cy=transform.ext.cy)
+                anchor = OneCellAnchor(_from=anchor._from, ext=size, pic=anchor.pic,
+                                       clientData=anchor.clientData)
+                image.anchor = anchor
+        if isinstance(anchor, OneCellAnchor):
+            remaining = anchor._from.colOff + anchor.ext.cx
+            column = anchor._from.col + 1
+            while remaining > 0 and column <= 16384:
+                width = column_width(column)
+                reserved[column] = width
+                remaining -= pixels_to_EMU(max(1, round(width * EXCEL_DIGIT_WIDTH)))
+                column += 1
+        elif isinstance(anchor, TwoCellAnchor):
+            for column in range(anchor._from.col + 1, anchor.to.col + 2):
+                reserved[column] = column_width(column)
+    return reserved
+
+
+def _fit_column_widths(sheet):
+    widths = _widths_under_images(sheet)
+    merged_cells = {(area.min_row, area.min_col) for area in sheet.merged_cells.ranges
+                    if area.min_col != area.max_col}
+    for row in sheet.iter_rows():
+        for cell in row:
+            if cell.value is None or (cell.row, cell.column) in merged_cells:
+                continue
+            if cell.data_type == "f":
+                dimension = sheet.column_dimensions.get(cell.column_letter)
+                width = dimension.width if dimension is not None else 13
+            else:
+                font = _column_measurement_font(round((cell.font.sz or 11) * 96 / 72),
+                                                bool(cell.font.bold), bool(cell.font.italic))
+                lines = str(cell.value).expandtabs().splitlines() or [""]
+                pixels = max(map(font.getlength, lines))
+                width = ceil((pixels + 10) / EXCEL_DIGIT_WIDTH)
+            widths[cell.column] = max(width, widths.get(cell.column, 4))
+
+    grouped = {index for dimension in sheet.column_dimensions.values()
+               if dimension.min and dimension.max and dimension.min < dimension.max
+               for index in range(dimension.min, dimension.max + 1)}
+    for index, width in widths.items():
+        if index not in grouped:
+            sheet.column_dimensions[get_column_letter(index)].width = min(width, 255)
+
+
 def save_workbook_atomic(workbook, destination):
     """Salva prima un XLSX temporaneo e pubblica il file solo se completo."""
     path = Path(destination)
@@ -105,6 +184,8 @@ def save_workbook_atomic(workbook, destination):
     temporary = Path(handle.name)
     handle.close()
     try:
+        for sheet in workbook.worksheets:
+            _fit_column_widths(sheet)
         workbook.save(temporary)
         os.replace(temporary, path)
     finally:
