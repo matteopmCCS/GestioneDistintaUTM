@@ -42,16 +42,20 @@ def _read_main_structure_cached(path, modified_ns, file_size):
     return _read_structure(path)
 
 
+def get_kit_index(header):
+    return next(
+        (index for index in range(EXPECTED_COLUMNS - 1, len(header))
+         if str(header[index]).strip().casefold() == "kit"),
+        EXPECTED_COLUMNS - 1,
+    )
+
+
 def _read_structure(path):
     workbook = load_workbook(filename=path, data_only=True, read_only=True)
     try:
         sheet = workbook.worksheets[0]
         header = next(sheet.iter_rows(min_row=3, max_row=3, values_only=True), ())
-        kit_column = next(
-            (column for column, title in enumerate(header, start=1)
-             if column >= EXPECTED_COLUMNS and str(title).strip().casefold() == "kit"),
-            EXPECTED_COLUMNS,
-        )
+        kit_column = get_kit_index(header) + 1
         source_workbook = Path(path).name.casefold() == WORKBOOK_NAME.casefold()
         width = max(kit_column, len(header)) if source_workbook else kit_column
         structure = []
