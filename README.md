@@ -50,6 +50,8 @@ storico (P) sia in quello aggiornato (R).
 Per ogni gruppo si generano XLSX, PDF e un CSV NAVISION denominato
 `<commessa-o-kit>_<luogo>.csv`. Per evitare di mescolare output precedenti
 con la nuova suddivisione, partire da una cartella di lavoro pulita.
+Gli XLSX e i PDF per luogo e delle tubazioni riportano tutte le colonne
+della distinta di ingresso, comprese Designazione 2 e Designazione 3.
 
 Le righe dalla 4 in poi con `RN` o `XM` in colonna B confluiscono in
 `COMPOSIZIONE_DISTINTE/tubazioni e raccorderia.xlsx` al posto degli export

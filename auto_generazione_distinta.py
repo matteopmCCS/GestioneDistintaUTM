@@ -8,8 +8,9 @@ from esportazione_distinte import (
     FILE_TUBAZIONI,
     genera_file_per_luogo,
     genera_file_speciali,
+    leggi_distinta_sorgente,
 )
-from utility import WORKBOOK_NAME, get_structure_from_xlsx, removeKit
+from utility import WORKBOOK_NAME, get_kit_index, get_structure_from_xlsx, removeKit
 
 
 def preview():
@@ -59,11 +60,14 @@ def auto_generazione_distinta():
     Path("STORICO_DISTINTE").mkdir(exist_ok=True)
 
     removeKit(WORKBOOK_NAME)
+    header, source_rows = leggi_distinta_sorgente(WORKBOOK_NAME)
+    kit_index = get_kit_index(header)
     genera_file_speciali(
-        WORKBOOK_NAME, commessa, data_creazione, Path("COMPOSIZIONE_DISTINTE")
+        header, source_rows, commessa, data_creazione, Path("COMPOSIZIONE_DISTINTE")
     )
     genera_file_per_luogo(
-        (row for row in rows if not row[15]),
+        header,
+        (row for row in source_rows if row != header and row[kit_index] in (None, "")),
         commessa,
         data_creazione,
         Path("."),

@@ -26,6 +26,8 @@ def salva_distinta(rows, commessa, data_creazione, destination, *, intestazione=
         if intestazione is not None:
             for column, value in enumerate(intestazione, start=1):
                 sheet.cell(row=3, column=column).value = value
+            for column in range(len(intestazione) + 1, sheet.max_column + 1):
+                sheet.cell(row=3, column=column).value = None
         for row_number, row in enumerate(rows, start=4):
             for column, value in enumerate(row, start=1):
                 sheet.cell(row=row_number, column=column).value = value
@@ -50,7 +52,7 @@ def is_unit_quantity(value):
         return False
 
 
-def genera_file_speciali(source, commessa, data_creazione, directory):
+def leggi_distinta_sorgente(source):
     workbook = load_workbook(source, read_only=True, data_only=True)
     try:
         sheet = workbook.worksheets[0]
@@ -59,9 +61,12 @@ def genera_file_speciali(source, commessa, data_creazione, directory):
         )
         header = next(source_rows, ())
         rows = [row for row in source_rows if any(has_value(value) for value in row)]
+        return header, rows
     finally:
         workbook.close()
 
+
+def genera_file_speciali(header, rows, commessa, data_creazione, directory):
     q_counts = Counter(row[16] for row in rows if row != header and has_value(row[16]))
     dominant_value, dominant_count = max(q_counts.items(), key=lambda item: item[1], default=(None, 0))
     different_count = sum(q_counts.values()) - dominant_count
@@ -83,7 +88,7 @@ def genera_file_speciali(source, commessa, data_creazione, directory):
         if records:
             salva_distinta(records, commessa, data_creazione, destination, intestazione=header)
             if filename == FILE_TUBAZIONI:
-                create_pdf(str(destination), include_rows_without_page=True)
+                create_pdf(destination)
             print(f"  {filename}: {len(records)} righe", flush=True)
         else:
             destination.unlink(missing_ok=True)
@@ -91,10 +96,10 @@ def genera_file_speciali(source, commessa, data_creazione, directory):
                 destination.with_suffix(".pdf").unlink(missing_ok=True)
 
 
-def genera_file_per_luogo(rows, commessa, data_creazione, directory, intestazioni_csv):
+def genera_file_per_luogo(header, rows, commessa, data_creazione, directory, intestazioni_csv):
     righe_per_luogo = defaultdict(list)
     for row in rows:
-        luogo = row[3].partition(".")[0]
+        luogo = str(row[3] or "").partition(".")[0]
         if LUOGO_BASE.fullmatch(luogo):
             luogo_rows = righe_per_luogo[luogo]
             if not is_tubazione(row[1]):
@@ -110,8 +115,8 @@ def genera_file_per_luogo(rows, commessa, data_creazione, directory, intestazion
             continue
 
         print(f"  {commessa}, {luogo}: {len(luogo_rows)} righe", flush=True)
-        salva_distinta(luogo_rows, commessa, data_creazione, xlsx)
-        create_pdf(str(xlsx))
+        salva_distinta(luogo_rows, commessa, data_creazione, xlsx, intestazione=header)
+        create_pdf(xlsx)
 
         temporary = destination.with_suffix(".csv.tmp")
         try:

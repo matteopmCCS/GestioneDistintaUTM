@@ -1,127 +1,109 @@
-from utility import *
-from fpdf import *
+"""Impaginazione in PDF delle colonne presenti nella distinta Excel."""
+
+from pathlib import Path
+
+from fpdf import FPDF
+from openpyxl import load_workbook
 
 
-def create_pdf(fname, *, include_rows_without_page=False):
+LINE_HEIGHT = 3.6
+MIN_COLUMN_WIDTH = 14
+MAX_CONTENT_WIDTH = 75
+BOTTOM_MARGIN = 10
 
-    #fname = 'COMPOSIZIONE_DISTINTE\\N153_Distinta_Articoli_Posizioni_elettrom.xlsx'
 
-    excel_structure_commessa = get_structure_from_xlsx(fname)
-    table = excel_structure_commessa
-    #header = ['Pag.','Nome (SEF)','Funzione','Luogo','Cod. Articolo','Descrizione','Tipo','N° ordine','Marca',
-    #          'Q.tà','Lung.','Motore','Type','Q.tà eff','Obsoleto','Kit']
+def _pdf_text(value):
+    if value is None:
+        return ""
+    # I font PDF standard usano WinAnsi. Conserva gli altri caratteri come escape.
+    return str(value).expandtabs().encode("cp1252", "backslashreplace").decode("latin-1")
 
-    header = excel_structure_commessa[:][2]
-    pdf = FPDF(orientation='L', format='A3', unit='mm')
 
-    pdf.add_page() #primo foglio
+def _column_widths(pdf, rows, page_width):
+    content_widths = [
+        min(MAX_CONTENT_WIDTH, max(map(pdf.get_string_width, column)) + 2 * pdf.c_margin)
+        for column in zip(*rows)
+    ]
+    extra_width = page_width - MIN_COLUMN_WIDTH * len(content_widths)
+    weights = [max(1, width - MIN_COLUMN_WIDTH) for width in content_widths]
+    width_per_weight = extra_width / sum(weights)
+    return [MIN_COLUMN_WIDTH + width_per_weight * weight for weight in weights]
 
-    pdf.set_font('Arial', '', 7)
 
-    epw = pdf.w - 2 * pdf.l_margin #larghezza tabella (senza bordi)
+def _wrap_row(pdf, row, widths):
+    return [
+        pdf.multi_cell(width, LINE_HEIGHT, text, align="L", split_only=True)
+        for text, width in zip(row, widths)
+    ]
 
-    col_width = epw / 15
-    data = excel_structure_commessa
 
-    th = pdf.font_size
+def _draw_row(pdf, cells, widths, start, height):
+    x, y = pdf.l_margin, pdf.get_y()
+    for lines, width in zip(cells, widths):
+        pdf.rect(x, y, width, height * LINE_HEIGHT)
+        for line_index, text in enumerate(lines[start:start + height]):
+            if text:
+                pdf.set_xy(x, y + line_index * LINE_HEIGHT)
+                pdf.cell(width, LINE_HEIGHT, text)
+        x += width
+    pdf.set_xy(pdf.l_margin, y + height * LINE_HEIGHT)
 
-    pdf.ln(2 * th)
 
-    pdf.cell(epw, 0.0, 'Nome progetto:' + excel_structure_commessa[0][5], align='C')
-    pdf.cell(col_width, 2 * th, '1')
+def _add_table_page(pdf, project, page_width, header, widths):
+    pdf.add_page()
+    pdf.cell(page_width, 7, f"Nome progetto: {project}", align="C")
+    pdf.set_x(pdf.l_margin)
+    pdf.cell(page_width, 7, str(pdf.page_no()), ln=1, align="R")
+    _draw_row(pdf, header, widths, 0, max(map(len, header)))
 
-    #pdf.set_margins(left=2.5, top=0.5, right=-0.5)
-    count = 0
-    #header - prima riga
-    for h in header:
-        if count == 0:
-            col_width = epw / 39  # larghezza colonna Pag
-        if count == 1:
-            col_width = epw / 20  # colonna Nome
-        if count == 2:
-            col_width = epw / 34  # colonna Funzione
-        if count == 3:
-            col_width = epw / 34  # colonna Luogo
-        if count == 4:
-            col_width = epw / 15  # colonna Cod art
-        if count == 5:
-            col_width = epw / 4  # colonna Descrizione
-        if count == 6:
-            col_width = epw / 7  # colonna Tipo
-        if count == 7:
-            col_width = epw / 8  # colonna N.ordine
-        if count == 8:
-            col_width = epw / 13  # colonna Marca
-        if count == 9:
-            col_width = epw / 40  # colonna q.ta
-        if count == 10:
-            col_width = epw / 27  # colonna lungh
-        if count == 11:
-            col_width = epw / 26  # colonna Motore
-        if count == 12:
-            col_width = epw / 26  # colonna Type
-        if count == 13:
-            col_width = epw / 26  # colonna q.ta eff
-        if count == 14:
-            col_width = epw / 28  # colonna obsoleto
-        if count == 15:
-            col_width = epw / 23  # colonna kit
-        count +=1
-        pdf.cell(col_width, 2 * th, h, border=1)
-    pdf.ln(2 * th)
-    #fpdf.set_margins(left: float, top: float, right: float = -1)
 
-    count = 0
-    count_1 = 0
-    count_page = 1
-    for row_index, row in enumerate(data):
-        count = 0
-        if row[0] != '' or (include_rows_without_page and row_index >= 3):
-            for datum in row:
-                if count == 0:
-                    col_width = epw / 39 #larghezza colonna Pag
-                if count == 1:
-                    col_width = epw / 20 #colonna Nome
-                if count == 2:
-                    col_width = epw / 34 #colonna Funzione
-                if count == 3:
-                    col_width = epw / 34 #colonna Luogo
-                if count == 4:
-                    col_width = epw / 15 #colonna Cod art
-                if count == 5:
-                    col_width = epw / 5 #colonna Descrizione
-                if count == 6:
-                    col_width = epw / 8 #colonna Tipo
-                if count == 7:
-                    col_width = epw / 10 #colonna N.ordine
-                if count == 8:
-                    col_width = epw / 13 #colonna Marca
-                if count == 9:
-                    col_width = epw / 40 #colonna q.ta
-                if count == 10:
-                    col_width = epw / 27 #colonna lungh
-                if count == 11:
-                    col_width = epw / 26 #colonna Motore
-                if count == 12:
-                    col_width = epw / 26 #colonna Type
-                if count == 13:
-                    col_width = epw / 26 #colonna q.ta eff
-                if count == 14:
-                    col_width = epw / 28 #colonna obsoleto
-                if count == 15:
-                    col_width = epw / 23 #colonna kit
+def create_pdf(fname):
+    path = Path(fname)
+    workbook = load_workbook(path, read_only=True, data_only=True)
+    try:
+        values = workbook.active.iter_rows(values_only=True)
+        project_row = next(values, ())
+        project = _pdf_text(project_row[5]) if len(project_row) > 5 else ""
+        next(values, ())  # Metadati della distinta, sulla riga 2.
+        header = next(values, ())
+        records = [row for row in values if any(value is not None for value in row)]
+    finally:
+        workbook.close()
 
-                pdf.cell(col_width, 2 * th,datum, border=1)
-                count = count + 1
-            count_1 = count_1 + 1
-            if count_1 == 34:
-                count_page = count_page + 1
-                pdf.add_page()
+    column_count = max(
+        (index for row in (header, *records) for index, value in enumerate(row, start=1)
+         if value is not None),
+        default=1,
+    )
+    header = tuple(map(_pdf_text, header[:column_count]))
+    header += ("",) * (column_count - len(header))
+    records = [tuple(map(_pdf_text, row[:column_count])) for row in records]
 
-                pdf.cell(epw, 0.0, 'Nome progetto:' + excel_structure_commessa[0][5], align='C')
+    pdf = FPDF(orientation="L", format="A3", unit="mm")
+    pdf.set_auto_page_break(False)
+    pdf.set_font("Helvetica", size=7)
+    page_width = pdf.w - pdf.l_margin - pdf.r_margin
+    # Suddivide le tabelle molto larghe senza ridurre la dimensione del testo.
+    columns_per_page = int(page_width // MIN_COLUMN_WIDTH)
 
-                pdf.cell(col_width, 2 * th, str(count_page))
+    for left in range(0, column_count, columns_per_page):
+        right = left + columns_per_page
+        section = [header[left:right], *(row[left:right] for row in records)]
+        widths = _column_widths(pdf, section, page_width)
+        headings = _wrap_row(pdf, section[0], widths)
+        _add_table_page(pdf, project, page_width, headings, widths)
+        page_capacity = int((pdf.h - BOTTOM_MARGIN - pdf.get_y()) // LINE_HEIGHT)
+        for row in section[1:]:
+            wrapped = _wrap_row(pdf, row, widths)
+            total_lines = max(map(len, wrapped))
+            line = 0
+            while line < total_lines:
+                available_lines = int((pdf.h - BOTTOM_MARGIN - pdf.get_y()) // LINE_HEIGHT)
+                if available_lines < min(total_lines - line, page_capacity):
+                    _add_table_page(pdf, project, page_width, headings, widths)
+                    available_lines = page_capacity
+                height = min(total_lines - line, max(1, available_lines))
+                _draw_row(pdf, wrapped, widths, line, height)
+                line += height
 
-                count_1 = 0
-            pdf.ln(2 * th)
-    pdf.output(fname[:-4] + 'pdf', 'F')
+    pdf.output(str(path.with_suffix(".pdf")), "F")
