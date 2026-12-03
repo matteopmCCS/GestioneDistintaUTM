@@ -7,10 +7,9 @@ import os
 import update_history_kit as uhk
 
 
-def controllo_commessa_kit():
+def controllo_commessa_kit(workbook_path):
 
-    origin_file = WORKBOOK_NAME
-    struct_commessa = get_structure_from_xlsx(origin_file)
+    struct_commessa = get_structure_from_xlsx(workbook_path, source=True)
     kits = []
     kits_column = [row[15] for row in struct_commessa]
     for x in kits_column:
@@ -417,7 +416,7 @@ def controllo_commessa_kit():
                     save_workbook_atomic(wb, fname_3)
             if flag_eliminazione == 0:
 
-                copyfile(WORKBOOK_NAME,
+                copyfile(workbook_path,
                          storico / f"{WORKBOOK_STEM}_{kit}_{int(num_version_storico) + 1}.xlsx")
 
             print("completato!")

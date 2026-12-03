@@ -10,7 +10,7 @@ import traceback
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-from workbook_name import WORKBOOK_NAME
+from workbook_name import resolve_workbook
 
 
 class _QueueWriter:
@@ -40,9 +40,9 @@ def launch(run_pipeline):
     root.geometry("820x590")
     root.minsize(680, 460)
 
-    folder_var = tk.StringVar(value=str(_application_folder()))
+    selection_var = tk.StringVar(value=str(_application_folder()))
     initial_directory = Path.cwd()
-    status_var = tk.StringVar(value="Pronto. Seleziona la cartella con la distinta da elaborare.")
+    status_var = tk.StringVar(value="Pronto. Seleziona la distinta da elaborare.")
     phase_var = tk.StringVar(value="Nessuna operazione in corso")
     is_running = False
     worker = None
@@ -52,14 +52,14 @@ def launch(run_pipeline):
     ttk.Label(container, text="Generatore Distinte", font=("Segoe UI", 18, "bold")).pack(anchor="w")
     ttk.Label(
         container,
-        text="Scegli la cartella di lavoro: i file generati verranno salvati lì.",
+        text="Scegli il file Excel. I file generati verranno salvati nella stessa cartella.",
     ).pack(anchor="w", pady=(4, 12))
 
-    folder_row = ttk.Frame(container)
-    folder_row.pack(fill="x")
-    folder_entry = ttk.Entry(folder_row, textvariable=folder_var)
-    folder_entry.pack(side="left", fill="x", expand=True)
-    browse_button = ttk.Button(folder_row, text="Sfoglia…")
+    selection_row = ttk.Frame(container)
+    selection_row.pack(fill="x")
+    selection_entry = ttk.Entry(selection_row, textvariable=selection_var)
+    selection_entry.pack(side="left", fill="x", expand=True)
+    browse_button = ttk.Button(selection_row, text="Sfoglia…")
     browse_button.pack(side="left", padx=(8, 0))
 
     workbook_label = ttk.Label(container)
@@ -93,55 +93,62 @@ def launch(run_pipeline):
         log.see("end")
         log.configure(state="disabled")
 
-    def selected_folder():
-        return initial_directory / os.path.expanduser(folder_var.get())
+    def selected_path():
+        return initial_directory / os.path.expanduser(selection_var.get())
 
-    def refresh_workbook_status(*_):
-        workbook = selected_folder() / WORKBOOK_NAME
+    def refresh_workbook_status(*_, show_error=False):
         try:
-            found = bool(folder_var.get()) and workbook.is_file()
-        except OSError:
-            found = False
-        message = "Distinta trovata" if found else "File richiesto non trovato"
-        workbook_label.configure(text=f"{message}: {workbook}", foreground="#555555" if found else "#b00020")
-        start_button.configure(state="normal" if found and not is_running else "disabled")
-        return found
+            if not selection_var.get():
+                raise ValueError("Seleziona un file Excel con Sfoglia.")
+            workbook = resolve_workbook(selected_path())
+        except (OSError, ValueError) as error:
+            workbook_label.configure(text=str(error), foreground="#b00020", wraplength=760)
+            start_button.configure(state="disabled")
+            if show_error:
+                messagebox.showerror("Distinta non valida", str(error), parent=root)
+            return None
+        workbook_label.configure(text=f"Distinta trovata: {workbook}", foreground="#555555", wraplength=760)
+        start_button.configure(state="disabled" if is_running else "normal")
+        return workbook
 
     def monitor_workbook():
         refresh_workbook_status()
         root.after(500, monitor_workbook)
 
-    def browse_folder():
-        selected = filedialog.askdirectory(initialdir=folder_var.get() or str(_application_folder()))
+    def browse_workbook():
+        path = selected_path() if selection_var.get() else _application_folder()
+        selected = filedialog.askopenfilename(
+            initialdir=str(path if path.is_dir() else path.parent),
+            filetypes=(("File Excel", "*.xlsx"),),
+            parent=root,
+        )
         if selected:
-            folder_var.set(selected)
+            selection_var.set(selected)
+            refresh_workbook_status(show_error=True)
 
     def start():
         nonlocal is_running, worker
         if is_running:
             return
-        folder = selected_folder()
-        if not refresh_workbook_status():
-            workbook = folder / WORKBOOK_NAME
-            messagebox.showerror("Distinta non trovata", f"Non trovo il file richiesto:\n{workbook}", parent=root)
+        workbook = refresh_workbook_status(show_error=True)
+        if workbook is None:
             return
 
         is_running = True
         start_button.configure(state="disabled")
         browse_button.configure(state="disabled")
-        folder_entry.configure(state="disabled")
+        selection_entry.configure(state="disabled")
         progress.configure(value=0)
         phase_var.set("Preparazione elaborazione…")
         status_var.set("In corso. Puoi seguire le fasi e i dettagli nel riquadro sottostante.")
-        append_log(f"\nCartella di lavoro: {folder}\n")
+        append_log(f"\nDistinta da elaborare: {workbook}\n")
 
         def work():
             try:
-                os.chdir(folder)
                 writer_out = _QueueWriter(events, "log")
                 writer_err = _QueueWriter(events, "log")
                 with redirect_stdout(writer_out), redirect_stderr(writer_err):
-                    run_pipeline(lambda index, total, label: events.put(("stage", (index, total, label))))
+                    run_pipeline(workbook, lambda index, total, label: events.put(("stage", (index, total, label))))
                 events.put(("finished", None))
             except Exception:
                 events.put(("error", traceback.format_exc()))
@@ -169,7 +176,7 @@ def launch(run_pipeline):
                     append_log("\nElaborazione completata.\n")
                     refresh_workbook_status()
                     browse_button.configure(state="normal")
-                    folder_entry.configure(state="normal")
+                    selection_entry.configure(state="normal")
                 elif kind == "error":
                     is_running = False
                     phase_var.set("Elaborazione interrotta")
@@ -177,7 +184,7 @@ def launch(run_pipeline):
                     append_log("\nERRORE:\n" + payload + "\n")
                     refresh_workbook_status()
                     browse_button.configure(state="normal")
-                    folder_entry.configure(state="normal")
+                    selection_entry.configure(state="normal")
         except queue.Empty:
             pass
         root.after(100, poll_events)
@@ -192,10 +199,10 @@ def launch(run_pipeline):
             return
         root.destroy()
 
-    browse_button.configure(command=browse_folder)
+    browse_button.configure(command=browse_workbook)
     start_button.configure(command=start)
     close_button.configure(command=on_close)
-    folder_var.trace_add("write", refresh_workbook_status)
+    selection_var.trace_add("write", refresh_workbook_status)
     monitor_workbook()
     root.protocol("WM_DELETE_WINDOW", on_close)
     root.after(100, poll_events)

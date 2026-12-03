@@ -6,12 +6,11 @@ import time
 
 
 
-def controllo_colori_kit():
+def controllo_colori_kit(workbook_path):
 
 
 
-    origin_file = WORKBOOK_NAME
-    struct_commessa = get_structure_from_xlsx(origin_file)
+    struct_commessa = get_structure_from_xlsx(workbook_path, source=True)
     kits = []
     kits_column = [row[15] for row in struct_commessa]
     for x in kits_column:

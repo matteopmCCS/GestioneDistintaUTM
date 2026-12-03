@@ -10,10 +10,10 @@ from esportazione_distinte import (
     genera_file_speciali,
     leggi_distinta_sorgente,
 )
-from utility import WORKBOOK_NAME, get_kit_index, get_structure_from_xlsx, removeKit
+from utility import get_kit_index, get_structure_from_xlsx, removeKit
 
 
-def preview():
+def preview(workbook_path):
     import pythoncom
     import win32com.client
 
@@ -23,7 +23,7 @@ def preview():
     try:
         excel_app = win32com.client.DispatchEx("Excel.Application")
         excel_app.Visible = False
-        excel_book = excel_app.Workbooks.Open(str(Path(WORKBOOK_NAME).resolve()))
+        excel_book = excel_app.Workbooks.Open(str(Path(workbook_path).resolve()))
         excel_book.Save()
     finally:
         try:
@@ -37,10 +37,10 @@ def preview():
                 pythoncom.CoUninitialize()
 
 
-def auto_generazione_distinta():
+def auto_generazione_distinta(workbook_path):
     print("Generazione distinta in corso...")
 
-    rows = get_structure_from_xlsx(WORKBOOK_NAME)
+    rows = get_structure_from_xlsx(workbook_path, source=True)
     commessa = rows[0][5].split("_")[0]
     data_creazione = rows[1][5]
     file_speciali = (
@@ -59,8 +59,8 @@ def auto_generazione_distinta():
                 shutil.move(file, archive / file.name)
     Path("STORICO_DISTINTE").mkdir(exist_ok=True)
 
-    removeKit(WORKBOOK_NAME)
-    header, source_rows = leggi_distinta_sorgente(WORKBOOK_NAME)
+    removeKit(workbook_path)
+    header, source_rows = leggi_distinta_sorgente(workbook_path)
     kit_index = get_kit_index(header)
     genera_file_speciali(
         header, source_rows, commessa, data_creazione, Path("COMPOSIZIONE_DISTINTE")

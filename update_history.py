@@ -1,8 +1,8 @@
-from utility import WORKBOOK_NAME, WORKBOOK_STEM
+from workbook_name import WORKBOOK_STEM, resolve_workbook
 from shutil import copyfile
 import os
 
-def update_history():
+def update_history(workbook_path=None):
     # creo una copia v_0 in STORICO_DISTINTE
     directory_path = "STORICO_DISTINTE"
     count = 0
@@ -11,5 +11,5 @@ def update_history():
         if os.path.isfile(item_path):
             count = count + 1
 
-    copyfile(WORKBOOK_NAME,
+    copyfile(resolve_workbook(workbook_path or os.getcwd()),
              os.path.join(directory_path, f"{WORKBOOK_STEM}_{count}.xlsx"))

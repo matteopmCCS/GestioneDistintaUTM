@@ -19,7 +19,9 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
-Avviare il programma e usare **Sfoglia…** per selezionare la cartella che contiene `Distinta articoli.xlsx`. La cartella iniziale proposta è quella del programma, ma il file può trovarsi in un'altra cartella. `COMPOSIZIONE_DISTINTE`, `NAVISION`, `STORICO_DISTINTE` e le eventuali cartelle dei kit vengono create accanto al file Excel.
+Avviare il programma e usare **Sfoglia…** per selezionare `Distinta articoli <macchina>.xlsx`. Il nome della macchina deve corrispondere al nome della cartella che contiene il file. Per esempio, selezionare `PU100/Distinta articoli PU100.xlsx`. Il file di esempio incluso nel progetto può essere usato come `A21/Distinta articoli A21.xlsx`.
+
+Una cartella con una sola distinta compatibile può essere indicata anche direttamente nel campo del percorso. `COMPOSIZIONE_DISTINTE`, `NAVISION`, `STORICO_DISTINTE` e le eventuali cartelle dei kit vengono create accanto al file Excel selezionato. Da console si può passare il percorso del file o della cartella a `python main.py --console`.
 
 Per ricreare l'eseguibile grafico, installare `requirements-build.txt` e lanciare `pyinstaller --noconfirm main.spec`. I modelli Excel restano sulla condivisione aziendale.
 

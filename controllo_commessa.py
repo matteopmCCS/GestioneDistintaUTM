@@ -7,7 +7,7 @@ import os
 import time
 import update_history as uh
 
-def controllo_commessa():
+def controllo_commessa(workbook_path):
     print("\nControllo modifiche distinta in corso...", end="")
     storico = Path("STORICO_DISTINTE")
     fname = get_last_file_version(storico)
@@ -16,9 +16,7 @@ def controllo_commessa():
     num_version_storico = Path(fname).stem.rsplit("_", 1)[-1]
 
     flag_eliminazione = 0
-    fname_0 = WORKBOOK_NAME
-
-    commessa = get_structure_from_xlsx(fname_0)
+    commessa = get_structure_from_xlsx(workbook_path, source=True)
 
     name_commessa_entire = commessa[0][5]
     nome_commessa = name_commessa_entire.split("_")[0]
