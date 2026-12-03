@@ -16,7 +16,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.utils.units import pixels_to_EMU
 from PIL import ImageFont
 
-from workbook_name import WORKBOOK_STEM
+from workbook_name import WORKBOOK_STEM, composition_stem
 
 EXPECTED_COLUMNS = 16
 VERSIONED_XLSX = re.compile(r"^(?P<base>.+)_(?P<version>\d+)\.xlsx$", re.IGNORECASE)
@@ -227,6 +227,19 @@ def get_last_file_version(path):
     return max(candidates)[2] if candidates else "vuoto"
 
 
+def save_history_version(directory, workbook_path, content_path):
+    """Archivia il contenuto con il nome della distinta di ingresso e il numero successivo."""
+    directory = Path(directory)
+    latest = get_last_file_version(directory)
+    match = VERSIONED_XLSX.fullmatch(latest)
+    version = int(match.group("version")) + 1 if match else 1
+    workbook_path = Path(workbook_path)
+    destination = directory / f"{workbook_path.stem}_{version}{workbook_path.suffix}"
+    directory.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(content_path, destination)
+    return destination
+
+
 def removeKit(filename):
     """Crea nella cartella di output la distinta contenente solo righe non kit."""
     rows = get_structure_from_xlsx(filename, source=True)
@@ -237,7 +250,7 @@ def removeKit(filename):
     name_commessa = name_commessa_entire.split("_")[0]
     output_dir = Path("COMPOSIZIONE_DISTINTE")
     output_dir.mkdir(parents=True, exist_ok=True)
-    output_path = output_dir / f"{name_commessa}_Distinta_Articoli_Posizioni.xlsx"
+    output_path = output_dir / f"{composition_stem(name_commessa)}.xlsx"
     if not TEMPLATE_PATH.is_file():
         raise FileNotFoundError(f"Modello Excel aziendale non raggiungibile: {TEMPLATE_PATH}")
 

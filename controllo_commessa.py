@@ -1,4 +1,5 @@
 from utility import *
+from workbook_name import composition_stem
 from pathlib import Path
 from shutil import copyfile
 import openpyxl as opxl
@@ -22,7 +23,7 @@ def controllo_commessa(workbook_path):
     nome_commessa = name_commessa_entire.split("_")[0]
     data_modifica = commessa[1][5]
 
-    fname_1 = Path("COMPOSIZIONE_DISTINTE") / f"{nome_commessa}_Distinta_Articoli_Posizioni.xlsx"
+    fname_1 = Path("COMPOSIZIONE_DISTINTE") / f"{composition_stem(nome_commessa)}.xlsx"
     nuova_commessa = get_structure_from_xlsx(fname_1)
     print("nuova commessa: ", len(nuova_commessa))
     if fname != "vuoto":
@@ -404,15 +405,14 @@ def controllo_commessa(workbook_path):
                 #wb.save(fname_3)
         #wb.save(fname_3)
         if flag_eliminazione == 0:
-            copyfile(fname_1,
-                     storico / f"{WORKBOOK_STEM}_{int(num_version_storico) + 1}.xlsx")
+            save_history_version(storico, workbook_path, fname_1)
         print("completato!")
 
         #wb.create_sheet(str(int(last_sheet_name)+1))
         #wb.save(fname_3)
         #print(last_sheet)
     else:
-        copyfile(fname_1, storico / f"{WORKBOOK_STEM}_1.xlsx")
+        save_history_version(storico, workbook_path, fname_1)
         print("Non sono presenti file nella cartella STORICO_DISTINTE")
 
 

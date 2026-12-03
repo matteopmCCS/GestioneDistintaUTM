@@ -54,14 +54,16 @@ storico (P) sia in quello aggiornato (R).
 Per ogni gruppo si generano XLSX, PDF e un CSV NAVISION denominato
 `<commessa-o-kit>_<luogo>.csv`. Per evitare di mescolare output precedenti
 con la nuova suddivisione, partire da una cartella di lavoro pulita.
+In `COMPOSIZIONE_DISTINTE`, un file per luogo ha un nome come
+`A21_Distinta articoli_M16.xlsx` o `A21_Distinta articoli_M16.pdf`.
 Gli XLSX e i PDF per luogo e delle tubazioni riportano tutte le colonne
 della distinta di ingresso, comprese Designazione 2 e Designazione 3.
 
 Le righe dalla 4 in poi con `RN` o `XM` in colonna B confluiscono in
 `COMPOSIZIONE_DISTINTE/tubazioni e raccorderia.xlsx` al posto degli export
-per luogo. `COMPOSIZIONE_DISTINTE/<commessa>_Distinta_Articoli_Posizioni_errori.xlsx`
-raccoglie le righe con E o F
-vuota e quelle in cui A o B è vuota oppure B non inizia con il valore di A.
+per luogo. `COMPOSIZIONE_DISTINTE/<commessa>_Distinta articoli_errori.xlsx`
+raccoglie le righe con E o F vuota e quelle in cui A o B è vuota oppure
+B non inizia con il valore di A.
 Segnala anche le righe con una quantità diversa da 1, vuota o non numerica
 in colonna J (Qtà), e quelle contrassegnate con `X` in colonna O (Obsoleto).
 Ogni riga sorgente viene riportata una sola volta, anche con più anomalie.
@@ -70,3 +72,10 @@ escluse dalle distinte e dal controllo della colonna Q.
 Se una o due celle Q differiscono dalla maggioranza delle celle Q
 compilate, il controllo segnala solo le righe con quei valori discordanti.
 I due file comprendono sia le righe standard sia quelle kit.
+
+## Storico
+
+Le copie in `STORICO_DISTINTE`, anche per i kit, usano il nome del file di
+ingresso seguito dal numero di versione. Per `Distinta articoli A21.xlsx`,
+la prima copia è `Distinta articoli A21_1.xlsx`, poi `Distinta articoli A21_2.xlsx`.
+La numerazione prosegue dall'ultima versione presente anche se usa il vecchio nome.

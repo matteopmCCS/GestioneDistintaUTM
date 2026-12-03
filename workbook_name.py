@@ -6,6 +6,10 @@ from pathlib import Path
 WORKBOOK_STEM = "Distinta articoli"
 
 
+def composition_stem(prefix):
+    return f"{prefix}_{WORKBOOK_STEM}"
+
+
 def _is_excel(path):
     return path.suffix.casefold() == ".xlsx" and not path.name.startswith("~$")
 

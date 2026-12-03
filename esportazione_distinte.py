@@ -10,6 +10,7 @@ from openpyxl import load_workbook
 
 from create_pdf import create_pdf
 from utility import TEMPLATE_PATH, save_workbook_atomic
+from workbook_name import composition_stem
 
 
 LUOGO_BASE = re.compile(r'M[^\s<>:"/\\|?*\x00-\x1f]*')
@@ -82,7 +83,7 @@ def genera_file_speciali(header, rows, commessa, data_creazione, directory):
         or str(row[14]).strip().upper() == "X"
         or (segnala_q and has_value(row[16]) and row[16] != dominant_value)
     ]
-    file_errori = f"{commessa}_Distinta_Articoli_Posizioni_errori.xlsx"
+    file_errori = f"{composition_stem(commessa)}_errori.xlsx"
     for filename, records in ((FILE_TUBAZIONI, tubazioni), (file_errori, errori)):
         destination = directory / filename
         if records:
@@ -107,7 +108,7 @@ def genera_file_per_luogo(header, rows, commessa, data_creazione, directory, int
 
     composizione = directory / "COMPOSIZIONE_DISTINTE"
     for luogo, luogo_rows in righe_per_luogo.items():
-        xlsx = composizione / f"{commessa}_Distinta_Articoli_Posizioni_{luogo}.xlsx"
+        xlsx = composizione / f"{composition_stem(commessa)}_{luogo}.xlsx"
         destination = directory / "NAVISION" / f"{commessa}_{luogo}.csv"
         if not luogo_rows:
             for output in (xlsx, xlsx.with_suffix(".pdf"), destination):
