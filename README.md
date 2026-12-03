@@ -23,9 +23,9 @@ Avviare il programma e usare **Sfoglia…** per selezionare `Distinta articoli <
 
 Una cartella con una sola distinta compatibile può essere indicata anche direttamente nel campo del percorso. `COMPOSIZIONE_DISTINTE`, `NAVISION`, `STORICO_DISTINTE` e le eventuali cartelle dei kit vengono create accanto al file Excel selezionato. Da console si può passare il percorso del file o della cartella a `python main.py --console`.
 
-Per ricreare l'eseguibile grafico, installare `requirements-build.txt` e lanciare `pyinstaller --noconfirm main.spec`. I modelli Excel restano sulla condivisione aziendale.
+Per generare `GeneratoreDistinta_UTM.exe`, installare `requirements-build.txt` e lanciare `pyinstaller --noconfirm main.spec`. I modelli Excel restano sulla condivisione aziendale.
 
-Per la versione ad avvio rapido, eseguire `pyinstaller --noconfirm main.spec -- --onedir`. Conservare la cartella `_internal` accanto a `GeneratoreDistinta.exe` e avviare il programma dopo aver estratto l'intero pacchetto.
+Per la versione ad avvio rapido, eseguire `pyinstaller --noconfirm main.spec -- --onedir`. Conservare la cartella `_internal` accanto a `GeneratoreDistinta_UTM.exe` e avviare il programma dopo aver estratto l'intero pacchetto.
 
 ## Modifiche applicate
 
