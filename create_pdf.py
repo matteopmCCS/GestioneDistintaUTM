@@ -1,5 +1,6 @@
 """Impaginazione in PDF delle colonne presenti nella distinta Excel."""
 
+from math import ceil
 from pathlib import Path
 
 from fpdf import FPDF
@@ -7,8 +8,9 @@ from openpyxl import load_workbook
 
 
 LINE_HEIGHT = 3.6
-MIN_COLUMN_WIDTH = 14
-MAX_CONTENT_WIDTH = 75
+MIN_COLUMN_WIDTH = 7.5
+MAX_COLUMNS_PER_PAGE = 28
+HEADER_PRIORITY_WIDTH = 32
 BOTTOM_MARGIN = 10
 
 
@@ -19,15 +21,34 @@ def _pdf_text(value):
     return str(value).expandtabs().encode("cp1252", "backslashreplace").decode("latin-1")
 
 
+def _text_width(pdf, text):
+    padding = 2 * pdf.c_margin + 0.2
+    lines = text.replace("\r", "").split("\n")
+    return max(map(pdf.get_string_width, lines)) + padding
+
+
 def _column_widths(pdf, rows, page_width):
-    content_widths = [
-        min(MAX_CONTENT_WIDTH, max(map(pdf.get_string_width, column)) + 2 * pdf.c_margin)
-        for column in zip(*rows)
-    ]
-    extra_width = page_width - MIN_COLUMN_WIDTH * len(content_widths)
-    weights = [max(1, width - MIN_COLUMN_WIDTH) for width in content_widths]
-    width_per_weight = extra_width / sum(weights)
-    return [MIN_COLUMN_WIDTH + width_per_weight * weight for weight in weights]
+    headings, typical, widest = [], [], []
+    for heading, *values in zip(*rows):
+        heading_width = _text_width(pdf, heading)
+        content_widths = sorted(_text_width(pdf, value) for value in values if value)
+        headings.append(min(heading_width, HEADER_PRIORITY_WIDTH))
+        if content_widths:
+            # I valori isolati molto lunghi ricevono spazio dopo quelli abituali.
+            percentile = ceil(0.9 * len(content_widths)) - 1
+            typical.append(max(headings[-1], content_widths[percentile]))
+            widest.append(max(heading_width, content_widths[-1]))
+        else:
+            typical.append(headings[-1])
+            widest.append(heading_width)
+
+    widths = [MIN_COLUMN_WIDTH] * len(headings)
+    for target in (headings, typical, widest):
+        remaining = max(0, page_width - sum(widths))
+        gaps = [max(0, goal - width) for width, goal in zip(widths, target)]
+        expansion = min(1, remaining / sum(gaps)) if any(gaps) else 0
+        widths = [width + gap * expansion for width, gap in zip(widths, gaps)]
+    return widths
 
 
 def _wrap_row(pdf, row, widths):
@@ -84,10 +105,8 @@ def create_pdf(fname):
     pdf.set_font("Helvetica", size=7)
     page_width = pdf.w - pdf.l_margin - pdf.r_margin
     # Suddivide le tabelle molto larghe senza ridurre la dimensione del testo.
-    columns_per_page = int(page_width // MIN_COLUMN_WIDTH)
-
-    for left in range(0, column_count, columns_per_page):
-        right = left + columns_per_page
+    for left in range(0, column_count, MAX_COLUMNS_PER_PAGE):
+        right = left + MAX_COLUMNS_PER_PAGE
         section = [header[left:right], *(row[left:right] for row in records)]
         widths = _column_widths(pdf, section, page_width)
         headings = _wrap_row(pdf, section[0], widths)
