@@ -19,9 +19,9 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
-Eseguire da questa cartella con una copia di lavoro chiamata `Distinta articoli.xlsx`. Il processo produce file e cartelle accanto al workbook.
+Avviare il programma e usare **Sfoglia…** per selezionare la cartella che contiene `Distinta articoli.xlsx`. La cartella iniziale proposta è quella del programma, ma il file può trovarsi in un'altra cartella. `COMPOSIZIONE_DISTINTE`, `NAVISION`, `STORICO_DISTINTE` e le eventuali cartelle dei kit vengono create accanto al file Excel.
 
-Per ricreare l'eseguibile grafico, installare `requirements-build.txt` e lanciare `pyinstaller --noconfirm main.spec`. Lasciare il workbook accanto a `GeneratoreDistinta.exe`; i modelli Excel restano sulla condivisione aziendale.
+Per ricreare l'eseguibile grafico, installare `requirements-build.txt` e lanciare `pyinstaller --noconfirm main.spec`. I modelli Excel restano sulla condivisione aziendale.
 
 Per la versione ad avvio rapido, eseguire `pyinstaller --noconfirm main.spec -- --onedir`. Conservare la cartella `_internal` accanto a `GeneratoreDistinta.exe` e avviare il programma dopo aver estratto l'intero pacchetto.
 
