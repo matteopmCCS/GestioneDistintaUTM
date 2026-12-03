@@ -2,7 +2,7 @@
 
 Questa cartella è una copia modificata del progetto originale. Il file Excel di ingresso è incluso; l'originale e lo ZIP non sono stati modificati.
 
-L'avvio apre un'interfaccia grafica con la cartella di lavoro, sette fasi, avanzamento, messaggi dettagliati e gli eventuali errori.
+L'avvio apre un'interfaccia grafica con la cartella di lavoro, cinque fasi, avanzamento, messaggi dettagliati e gli eventuali errori.
 
 ## Requisiti aziendali
 

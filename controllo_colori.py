@@ -1,108 +1,86 @@
-from utility import *
-import openpyxl as opxl
-from openpyxl.styles import Font, PatternFill
-import os
-import time
+"""Completa l'evidenziazione delle modifiche confrontate con lo storico."""
 
+from collections import defaultdict, deque
+from pathlib import Path
+
+from openpyxl import load_workbook
+from openpyxl.styles import PatternFill
+
+from utility import save_workbook_atomic
+
+
+RED = {"00FF0000", "FFFF0000"}
+GREEN = {"008FBC8F", "FF8FBC8F"}
+MATCH_FILL = PatternFill(start_color="00FFFF99", end_color="00FFA500", fill_type="solid")
+
+
+def apply_colors(sheet):
+    """Evidenzia i codici nelle coppie di righe verdi e rosse."""
+    fills = {}
+    for index, fill in enumerate(sheet.parent._fills):
+        color = getattr(fill, "fgColor", None)
+        if color is not None and color.type == "rgb":
+            if color.rgb in RED:
+                fills[index] = "red"
+            elif color.rgb in GREEN:
+                fills[index] = "green"
+
+    cells = sheet._cells
+    colored = sorted(
+        ((cell.row, cell.column), cell, fills[cell._style.fillId])
+        for cell in cells.values()
+        if cell._style is not None and cell._style.fillId in fills
+    )
+
+    last_color_by_row = {}
+    red_by_value, green_by_value = defaultdict(deque), defaultdict(deque)
+    for (row, _), cell, color in colored:
+        last_color_by_row[row] = color
+        candidates = red_by_value if color == "red" else green_by_value
+        value = None if cell.value == "" else cell.value
+        candidates[value].append(cell)
+
+    green_codes, red_codes = set(), []
+    column_count = sheet.max_column
+    for row, color in last_color_by_row.items():
+        nonempty = sum(
+            cell is not None and cell.value not in (None, "")
+            for cell in (cells.get((row, col)) for col in range(1, column_count + 1))
+        )
+        if column_count - nonempty >= 12:
+            continue
+        article = cells.get((row, 5))
+        code = article.value if article is not None and article.value != "" else None
+        if color == "red":
+            red_codes.append(code)
+        else:
+            green_codes.add(code)
+
+    changed = False
+    for code in red_codes:
+        if code not in green_codes or not green_by_value[code]:
+            continue
+        green = green_by_value[code].popleft()
+        green.fill = MATCH_FILL
+        changed = True
+        reds = red_by_value[code]
+        while reds and reds[0].row <= green.row:
+            reds.popleft()
+        if reds:
+            reds.popleft().fill = MATCH_FILL
+    return changed
+
+
+def aggiorna_colori_file(path):
+    if not Path(path).is_file():
+        return
+    workbook = load_workbook(path)
+    try:
+        if apply_colors(workbook.worksheets[-1]):
+            save_workbook_atomic(workbook, path)
+    finally:
+        workbook.close()
 
 
 def controllo_colori():
-    print("\nControllo colori distinta in corso...",end="")
-    fname_3 = 'MODIFICHE_DISTINTA.xlsx'
-
-    black_font = Font(color='00000000')
-    orange_background = PatternFill(start_color='00FFFF99', end_color='00FFA500', fill_type="solid")
-
-    if os.path.isfile(fname_3):
-        wb = opxl.load_workbook(fname_3)
-
-        # prendi l'ultima sheet wb_sheet
-        sheet_list = wb.sheetnames
-        last_sheet = sheet_list[-1:]
-        last_sheet_name = last_sheet[0]
-
-        wb_sheet = wb[last_sheet_name]
-        # print(last_sheet_name)
-        # wb_sheet = wb["1"]
-
-        excel_structure_green = []
-        excel_structure_red = []
-
-        # vengono create le due liste delle righe rosse e verdi
-
-        for row in wb_sheet.iter_rows():
-            element = []
-            none_element = 0
-            color = "bianco"
-            for cell in row:
-                #print(cell.fill.fgColor.rgb)
-                if cell.fill.fgColor.rgb == "00FF0000" or cell.fill.fgColor.rgb == "FFFF0000":
-                    color = "rosso"
-                elif cell.fill.fgColor.rgb == "008FBC8F" or cell.fill.fgColor.rgb == "FF8FBC8F":
-                    color = "verde"
-                element.append(cell.value)
-                if cell.value == None:
-                    none_element = none_element +1
-            if none_element < 12 and color == "rosso":
-                excel_structure_red.append(element)
-            if none_element < 12 and color == "verde":
-                excel_structure_green.append(element)
-
-        # print(excel_structure_red)
-        # print(excel_structure_green)
-
-        # seleziono i codici che sono stati modificati da colorare in arancione
-
-        # print("GREEN:\n",excel_structure_green)
-        # print("RED:\n",excel_structure_red)
-        codici_modificati = []
-        for i in excel_structure_red:
-            for j in excel_structure_green:
-                if i[4] == j[4]:
-                    codici_modificati.append(j[4])
-                    break
-        # print("CODICI MOD:\n", codici_modificati)
-        # seleziono i codici che sono stati modificati da colorare in arancione selezionandone uno solo
-
-        # codici_modificati = []
-        # for i in excel_structure_red:
-        #     for j in excel_structure_green:
-        #         if (i[4] not in codici_modificati) and j[4] == i[4]:
-        #             codici_modificati.append(j[4])
-
-        # print(codici_modificati)
-
-        # colora tutti
-
-        # for row in wb_sheet.iter_rows():
-        #     for cell in row:
-        #         for element in codici_modificati:
-        #             if cell.value in codici_modificati:
-        #                 cell.fill = orange_background
-
-        # colora solo la prima riga trovata verde e rossa
-
-        for element in codici_modificati:
-            first_green = 0
-            first_red = 0
-            for row in wb_sheet.iter_rows():
-                for cell in row:
-                    if cell.value == element and (cell.fill.fgColor.rgb == "008FBC8F" or cell.fill.fgColor.rgb == "FF8FBC8F") and first_green == 0:
-                        cell.fill = orange_background
-                        first_green = 1
-                        break
-
-                    if cell.value == element and (cell.fill.fgColor.rgb == "00FF0000" or cell.fill.fgColor.rgb == "FFFF0000")and first_red == 0 and first_green == 1:
-                        cell.fill = orange_background
-                        first_red = 1
-                        break
-                if first_green == 1 and first_red == 1:
-                    break
-        save_workbook_atomic(wb, fname_3)
-
-    print("completato!")
-
-
-
-
-
+    aggiorna_colori_file("MODIFICHE_DISTINTA.xlsx")

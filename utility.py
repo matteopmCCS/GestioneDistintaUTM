@@ -7,6 +7,8 @@ import os
 import tempfile
 from copy import deepcopy
 from functools import lru_cache
+from io import BytesIO
+from itertools import chain, islice
 from math import ceil
 
 from openpyxl import load_workbook
@@ -46,7 +48,39 @@ def get_structure_from_xlsx(fname, *, source=False):
 
 @lru_cache(maxsize=1)
 def _read_main_structure_cached(path, modified_ns, file_size):
-    return _read_structure(path, source=True)
+    metadata, header, records = _read_source_cached(path, modified_ns, file_size)
+    kit_index = get_kit_index(header)
+    return _project_rows(chain(metadata, (header,), (row for row in records if row != header)), kit_index)
+
+
+def read_source_workbook(fname):
+    path = Path(fname).resolve()
+    stat = path.stat()
+    return _read_source_cached(str(path), stat.st_mtime_ns, stat.st_size)
+
+
+@lru_cache(maxsize=1)
+def _read_source_cached(path, modified_ns, file_size):
+    workbook = load_workbook(path, data_only=True, read_only=True)
+    try:
+        sheet = workbook.worksheets[0]
+        values = sheet.iter_rows(max_col=max(sheet.max_column or 0, 17), values_only=True)
+        metadata = tuple(islice(values, 2))
+        header = next(values, ())
+        return metadata, header, tuple(values)
+    finally:
+        workbook.close()
+
+
+@lru_cache(maxsize=2)
+def _template_bytes(path, modified_ns, file_size):
+    return path.read_bytes()
+
+
+def load_template(path):
+    path = Path(path)
+    stat = path.stat()
+    return load_workbook(BytesIO(_template_bytes(path, stat.st_mtime_ns, stat.st_size)))
 
 
 def get_kit_index(header):
@@ -57,23 +91,26 @@ def get_kit_index(header):
     )
 
 
-def _read_structure(path, *, source=False):
+def _project_rows(rows, kit_index):
+    result = []
+    for values in rows:
+        if not values:
+            continue
+        fields = (*values[:EXPECTED_COLUMNS - 1], values[kit_index])
+        row = tuple("" if value is None else str(value) for value in fields)
+        if any(row):
+            result.append(row)
+    return tuple(result)
+
+
+def _read_structure(path):
     workbook = load_workbook(filename=path, data_only=True, read_only=True)
     try:
         sheet = workbook.worksheets[0]
         header = next(sheet.iter_rows(min_row=3, max_row=3, values_only=True), ())
-        kit_column = get_kit_index(header) + 1
-        width = max(kit_column, len(header)) if source else kit_column
-        structure = []
-        values_by_row = sheet.iter_rows(min_col=1, max_col=width, values_only=True)
-        for row_number, values in enumerate(values_by_row, start=1):
-            if source and row_number > 3 and values == header:
-                continue
-            fields = (*values[:EXPECTED_COLUMNS - 1], values[kit_column - 1])
-            row = ["" if value is None else str(value) for value in fields]
-            if any(value != "" for value in row):
-                structure.append(tuple(row))
-        return tuple(structure)
+        kit_index = get_kit_index(header)
+        values_by_row = sheet.iter_rows(max_col=kit_index + 1, values_only=True)
+        return _project_rows(values_by_row, kit_index)
     finally:
         workbook.close()
 
@@ -113,6 +150,13 @@ def _column_measurement_font(size, bold, italic):
     return ImageFont.load_default(size=size)
 
 
+@lru_cache(maxsize=16384)
+def _measured_column_width(text, size, bold, italic):
+    font = _column_measurement_font(size, bold, italic)
+    lines = text.expandtabs().splitlines() or [""]
+    return ceil((max(map(font.getlength, lines)) + 10) / EXCEL_DIGIT_WIDTH)
+
+
 def _widths_under_images(sheet):
     """Riserva lo spazio delle immagini e conserva la loro dimensione fissa."""
     default_width = sheet.sheet_format.defaultColWidth or 8.43
@@ -149,20 +193,18 @@ def _fit_column_widths(sheet):
     widths = _widths_under_images(sheet)
     merged_cells = {(area.min_row, area.min_col) for area in sheet.merged_cells.ranges
                     if area.min_col != area.max_col}
-    for row in sheet.iter_rows():
-        for cell in row:
-            if cell.value is None or (cell.row, cell.column) in merged_cells:
-                continue
-            if cell.data_type == "f":
-                dimension = sheet.column_dimensions.get(cell.column_letter)
-                width = dimension.width if dimension is not None else 13
-            else:
-                font = _column_measurement_font(round((cell.font.sz or 11) * 96 / 72),
-                                                bool(cell.font.bold), bool(cell.font.italic))
-                lines = str(cell.value).expandtabs().splitlines() or [""]
-                pixels = max(map(font.getlength, lines))
-                width = ceil((pixels + 10) / EXCEL_DIGIT_WIDTH)
-            widths[cell.column] = max(width, widths.get(cell.column, 4))
+    # Le aree formattate e vuote del modello non richiedono nuove celle.
+    for coordinates, cell in sheet._cells.items():
+        if cell.value is None or coordinates in merged_cells:
+            continue
+        if cell.data_type == "f":
+            dimension = sheet.column_dimensions.get(cell.column_letter)
+            width = dimension.width if dimension is not None else 13
+        else:
+            font = cell.font
+            width = _measured_column_width(str(cell.value), round((font.sz or 11) * 96 / 72),
+                                           bool(font.bold), bool(font.italic))
+        widths[cell.column] = max(width, widths.get(cell.column, 4))
 
     grouped = {index for dimension in sheet.column_dimensions.values()
                if dimension.min and dimension.max and dimension.min < dimension.max
@@ -254,8 +296,7 @@ def removeKit(filename):
     if not TEMPLATE_PATH.is_file():
         raise FileNotFoundError(f"Modello Excel aziendale non raggiungibile: {TEMPLATE_PATH}")
 
-    shutil.copyfile(TEMPLATE_PATH, output_path)
-    workbook = load_workbook(filename=output_path)
+    workbook = load_template(TEMPLATE_PATH)
     try:
         sheet = workbook.active
         sheet.cell(row=1, column=6, value=name_commessa)

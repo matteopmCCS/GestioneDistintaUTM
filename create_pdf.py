@@ -1,5 +1,6 @@
 """Impaginazione in PDF delle colonne presenti nella distinta Excel."""
 
+from functools import lru_cache, partial
 from math import ceil
 from pathlib import Path
 
@@ -29,9 +30,10 @@ def _text_width(pdf, text):
 
 def _column_widths(pdf, rows, page_width):
     headings, typical, widest = [], [], []
+    measure = lru_cache(maxsize=8192)(partial(_text_width, pdf))
     for heading, *values in zip(*rows):
-        heading_width = _text_width(pdf, heading)
-        content_widths = sorted(_text_width(pdf, value) for value in values if value)
+        heading_width = measure(heading)
+        content_widths = sorted(measure(value) for value in values if value)
         headings.append(min(heading_width, HEADER_PRIORITY_WIDTH))
         if content_widths:
             # I valori isolati molto lunghi ricevono spazio dopo quelli abituali.
@@ -51,11 +53,8 @@ def _column_widths(pdf, rows, page_width):
     return widths
 
 
-def _wrap_row(pdf, row, widths):
-    return [
-        pdf.multi_cell(width, LINE_HEIGHT, text, align="L", split_only=True)
-        for text, width in zip(row, widths)
-    ]
+def _wrap_row(wrap, row, widths):
+    return [wrap(width, txt=text) for text, width in zip(row, widths)]
 
 
 def _draw_row(pdf, cells, widths, start, height):
@@ -103,17 +102,18 @@ def create_pdf(fname):
     pdf = FPDF(orientation="L", format="A3", unit="mm")
     pdf.set_auto_page_break(False)
     pdf.set_font("Helvetica", size=7)
+    wrap = lru_cache(maxsize=8192)(partial(pdf.multi_cell, h=LINE_HEIGHT, align="L", split_only=True))
     page_width = pdf.w - pdf.l_margin - pdf.r_margin
     # Suddivide le tabelle molto larghe senza ridurre la dimensione del testo.
     for left in range(0, column_count, MAX_COLUMNS_PER_PAGE):
         right = left + MAX_COLUMNS_PER_PAGE
         section = [header[left:right], *(row[left:right] for row in records)]
         widths = _column_widths(pdf, section, page_width)
-        headings = _wrap_row(pdf, section[0], widths)
+        headings = _wrap_row(wrap, section[0], widths)
         _add_table_page(pdf, project, page_width, headings, widths)
         page_capacity = int((pdf.h - BOTTOM_MARGIN - pdf.get_y()) // LINE_HEIGHT)
         for row in section[1:]:
-            wrapped = _wrap_row(pdf, row, widths)
+            wrapped = _wrap_row(wrap, row, widths)
             total_lines = max(map(len, wrapped))
             line = 0
             while line < total_lines:
