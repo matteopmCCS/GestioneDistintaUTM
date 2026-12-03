@@ -61,5 +61,5 @@ Ogni riga sorgente viene riportata una sola volta, anche con più anomalie.
 Raccoglie le ripetizioni dell'intestazione della riga 3, che vengono
 escluse dalle distinte e dal controllo della colonna Q.
 Se una o due celle Q differiscono dalla maggioranza delle celle Q
-compilate, il file raccoglie anche tutte le righe con Q compilata.
+compilate, il controllo segnala solo le righe con quei valori discordanti.
 I due file comprendono sia le righe standard sia quelle kit.

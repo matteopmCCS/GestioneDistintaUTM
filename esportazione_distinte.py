@@ -63,7 +63,7 @@ def genera_file_speciali(source, commessa, data_creazione, directory):
         workbook.close()
 
     q_counts = Counter(row[16] for row in rows if row != header and has_value(row[16]))
-    dominant_count = max(q_counts.values(), default=0)
+    dominant_value, dominant_count = max(q_counts.items(), key=lambda item: item[1], default=(None, 0))
     different_count = sum(q_counts.values()) - dominant_count
     segnala_q = different_count in (1, 2) and dominant_count > different_count
 
@@ -76,7 +76,7 @@ def genera_file_speciali(source, commessa, data_creazione, directory):
         or not str(row[1]).strip().startswith(str(row[0]).strip())
         or not is_unit_quantity(row[9])
         or str(row[14]).strip().upper() == "X"
-        or (segnala_q and has_value(row[16]))
+        or (segnala_q and has_value(row[16]) and row[16] != dominant_value)
     ]
     for filename, records in ((FILE_TUBAZIONI, tubazioni), (FILE_ERRORI, errori)):
         destination = directory / filename
