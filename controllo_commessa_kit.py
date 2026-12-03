@@ -66,7 +66,7 @@ def controllo_commessa_kit():
                 target = wb[last_sheet_name]
                 target2 = wb[first_sheet_name]
 
-                wb.copy_worksheet(target2)
+                copy_worksheet_with_images(target2)
 
                 sheet_list = wb.sheetnames
                 last_sheet = sheet_list[-1:]

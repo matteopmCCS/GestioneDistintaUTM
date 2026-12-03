@@ -5,6 +5,7 @@ import re
 import shutil
 import os
 import tempfile
+from copy import deepcopy
 from functools import lru_cache
 
 from openpyxl import load_workbook
@@ -109,6 +110,14 @@ def save_workbook_atomic(workbook, destination):
     finally:
         if temporary.exists():
             temporary.unlink()
+
+
+def copy_worksheet_with_images(sheet):
+    """Duplica anche le immagini incorporate quando si crea un foglio di storico."""
+    duplicate = sheet.parent.copy_worksheet(sheet)
+    for image in sheet._images:
+        duplicate.add_image(deepcopy(image))
+    return duplicate
 
 
 def get_last_file_version_old(path):
