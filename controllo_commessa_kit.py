@@ -416,15 +416,14 @@ def controllo_commessa_kit(workbook_path):
                     save_workbook_atomic(wb, fname_3)
             if flag_eliminazione == 0:
 
-                copyfile(workbook_path,
-                         storico / f"{WORKBOOK_STEM}_{kit}_{int(num_version_storico) + 1}.xlsx")
+                save_history_version(storico, workbook_path, workbook_path)
 
             print("completato!")
             # wb.create_sheet(str(int(last_sheet)+1))
             # wb.save(fname_3)
             # print(last_sheet)
         else:
-            copyfile(riepilogo, storico / f"{WORKBOOK_STEM}_{kit}_1.xlsx")
+            save_history_version(storico, workbook_path, riepilogo)
             print("Non sono presenti file nella cartella STORICO_DISTINTE")
 
 

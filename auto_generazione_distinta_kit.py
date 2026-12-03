@@ -5,6 +5,7 @@ from shutil import copyfile
 
 from esportazione_distinte import genera_file_per_luogo, leggi_distinta_sorgente, salva_distinta
 from utility import WORKBOOK_STEM, get_kit_index, get_structure_from_xlsx
+from workbook_name import composition_stem
 
 
 def auto_generazione_distinta_kit(workbook_path):
@@ -29,7 +30,7 @@ def auto_generazione_distinta_kit(workbook_path):
         salva_distinta(kit_rows, kit, data_creazione, riepilogo, intestazione=header)
         copyfile(
             riepilogo,
-            directory / "COMPOSIZIONE_DISTINTE" / f"{kit}_Distinta_Articoli_Posizioni.xlsx",
+            directory / "COMPOSIZIONE_DISTINTE" / f"{composition_stem(kit)}.xlsx",
         )
         genera_file_per_luogo(header, kit_rows, kit, data_creazione, directory, ("Um", "Qtà"))
 
