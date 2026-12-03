@@ -26,7 +26,7 @@ exe = EXE(
     a.binaries if standalone else [],
     a.datas if standalone else [],
     [],
-    name='GeneratoreDistinta',
+    name='GeneratoreDistinta_UTM',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
