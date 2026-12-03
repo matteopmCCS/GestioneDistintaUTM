@@ -6,10 +6,8 @@ import re
 from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation
 
-from openpyxl import load_workbook
-
 from create_pdf import create_pdf
-from utility import TEMPLATE_PATH, save_workbook_atomic
+from utility import TEMPLATE_PATH, load_template, read_source_workbook, save_workbook_atomic
 from workbook_name import composition_stem
 
 
@@ -18,7 +16,7 @@ FILE_TUBAZIONI = "tubazioni e raccorderia.xlsx"
 
 
 def salva_distinta(rows, commessa, data_creazione, destination, *, intestazione=None):
-    workbook = load_workbook(TEMPLATE_PATH)
+    workbook = load_template(TEMPLATE_PATH)
     try:
         sheet = workbook.active
         sheet.cell(row=1, column=6).value = commessa
@@ -53,17 +51,8 @@ def is_unit_quantity(value):
 
 
 def leggi_distinta_sorgente(source):
-    workbook = load_workbook(source, read_only=True, data_only=True)
-    try:
-        sheet = workbook.worksheets[0]
-        source_rows = sheet.iter_rows(
-            min_row=3, max_col=max(sheet.max_column or 0, 17), values_only=True
-        )
-        header = next(source_rows, ())
-        rows = [row for row in source_rows if any(has_value(value) for value in row)]
-        return header, rows
-    finally:
-        workbook.close()
+    _, header, rows = read_source_workbook(source)
+    return header, [row for row in rows if any(has_value(value) for value in row)]
 
 
 def genera_file_speciali(header, rows, commessa, data_creazione, directory):

@@ -66,7 +66,7 @@ def launch(run_pipeline):
     workbook_label.pack(anchor="w", pady=(6, 12))
 
     ttk.Label(container, textvariable=phase_var, font=("Segoe UI", 11, "bold")).pack(anchor="w")
-    progress = ttk.Progressbar(container, mode="determinate", maximum=7, value=0)
+    progress = ttk.Progressbar(container, mode="determinate", maximum=5, value=0)
     progress.pack(fill="x", pady=(7, 5))
     ttk.Label(container, textvariable=status_var).pack(anchor="w", pady=(0, 10))
 

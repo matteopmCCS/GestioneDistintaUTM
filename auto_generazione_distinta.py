@@ -2,6 +2,8 @@
 
 import shutil
 from pathlib import Path
+from xml.etree.ElementTree import iterparse
+from zipfile import ZipFile
 
 from esportazione_distinte import (
     FILE_TUBAZIONI,
@@ -12,7 +14,31 @@ from esportazione_distinte import (
 from utility import get_kit_index, get_structure_from_xlsx, removeKit
 
 
+def needs_excel_refresh(workbook_path):
+    """Individua formule o collegamenti che possono richiedere l'apertura di Excel."""
+    with ZipFile(workbook_path) as workbook:
+        names = [name.casefold() for name in workbook.namelist()]
+        if any(name == "xl/connections.xml" or name.startswith((
+            "xl/externallinks/", "xl/querytables/", "xl/pivotcache/",
+        )) for name in names):
+            return True
+        sheets = [name for name in workbook.namelist()
+                  if name.casefold().startswith("xl/worksheets/") and name.casefold().endswith(".xml")]
+        tables = [name for name in workbook.namelist()
+                  if name.casefold().startswith("xl/tables/") and name.casefold().endswith(".xml")]
+        for name in (*sheets, *tables):
+            with workbook.open(name) as part:
+                for _, element in iterparse(part, events=("end",)):
+                    if element.tag.rsplit("}", 1)[-1] in ("f", "calculatedColumnFormula", "totalsRowFormula"):
+                        return True
+                    element.clear()
+        return not sheets
+
+
 def preview(workbook_path):
+    if not needs_excel_refresh(workbook_path):
+        return
+
     import pythoncom
     import win32com.client
 
@@ -22,6 +48,7 @@ def preview(workbook_path):
     try:
         excel_app = win32com.client.DispatchEx("Excel.Application")
         excel_app.Visible = False
+        excel_app.ScreenUpdating = False
         excel_book = excel_app.Workbooks.Open(str(Path(workbook_path).resolve()))
         excel_book.Save()
     finally:
