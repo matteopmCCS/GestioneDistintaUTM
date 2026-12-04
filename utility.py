@@ -267,12 +267,17 @@ def get_last_file_version(path):
     return max(candidates)[2] if candidates else "vuoto"
 
 
-def save_history_version(directory, workbook_path, content_path):
+def next_history_version(latest):
+    """Ricava la versione successiva dal nome del file di storico."""
+    match = VERSIONED_XLSX.fullmatch(latest)
+    return int(match.group("version")) + 1 if match else 0
+
+
+def save_history_version(directory, workbook_path, content_path, *, version=None):
     """Archivia la distinta a partire dalla versione 0 e incrementa l'ultima versione."""
     directory = Path(directory)
-    latest = get_last_file_version(directory)
-    match = VERSIONED_XLSX.fullmatch(latest)
-    version = int(match.group("version")) + 1 if match else 0
+    if version is None:
+        version = next_history_version(get_last_file_version(directory))
     workbook_path = Path(workbook_path)
     destination = directory / f"{workbook_path.stem}_{version}{workbook_path.suffix}"
     directory.mkdir(parents=True, exist_ok=True)

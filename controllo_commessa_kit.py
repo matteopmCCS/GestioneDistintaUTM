@@ -28,6 +28,7 @@ def controllo_commessa_kit(workbook_path, *, template_path=REPORT_TEMPLATE_PATH)
         # salvo il numero dell'ultima versione
         RIGA_INIZIALE = 4
         if fname != "vuoto":
+            version = next_history_version(fname)
 
             fname_1 = riepilogo
             fname_2 = storico / fname
@@ -310,8 +311,8 @@ def controllo_commessa_kit(workbook_path, *, template_path=REPORT_TEMPLATE_PATH)
                         # print("cambia colore di tutte le celle in rosso")
                 flag_trovato = 0
 
-            if save_change_report(wb, wb_sheet, fname_3):
-                save_history_version(storico, workbook_path, riepilogo)
+            if save_change_report(wb, wb_sheet, fname_3, version):
+                save_history_version(storico, workbook_path, riepilogo, version=version)
 
             print("completato!")
             # wb.create_sheet(str(int(last_sheet)+1))
