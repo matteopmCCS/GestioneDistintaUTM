@@ -21,14 +21,17 @@ from PIL import ImageFont
 from template_paths import TEMPLATE_PATH
 from workbook_name import WORKBOOK_STEM, composition_stem
 
-EXPECTED_COLUMNS = 16
+DESIGNATION_INDEX = 15
+TRAILING_HEADERS = ("Designazione 2", "Designazione 3", "Kit")
+EXPECTED_COLUMNS = DESIGNATION_INDEX + len(TRAILING_HEADERS)
+KIT_INDEX = EXPECTED_COLUMNS - 1
 VERSIONED_XLSX = re.compile(r"^(?P<base>.+)_(?P<version>\d+)\.xlsx$", re.IGNORECASE)
 _DIGITS = re.compile(r"\D+")
 EXCEL_DIGIT_WIDTH = 7  # Pixel per cifre del font standard Calibri 11 (96 dpi).
 
 
 def get_structure_from_xlsx(fname, *, source=False):
-    """Restituisce le colonne da A a O e la colonna Kit come stringhe.
+    """Restituisce le colonne da A a R come stringhe.
 
     Mantiene il formato storico (lista di liste) usato dai moduli esistenti.
     Il workbook viene letto in modalità streaming e sempre chiuso.
@@ -62,7 +65,7 @@ def _read_source_cached(path, modified_ns, file_size):
     workbook = load_workbook(path, data_only=True, read_only=True)
     try:
         sheet = workbook.worksheets[0]
-        values = sheet.iter_rows(max_col=max(sheet.max_column or 0, 17), values_only=True)
+        values = sheet.iter_rows(max_col=max(sheet.max_column or 0, EXPECTED_COLUMNS), values_only=True)
         metadata = tuple(islice(values, 2))
         header = next(values, ())
         return metadata, header, tuple(values)
@@ -83,9 +86,9 @@ def load_template(path):
 
 def get_kit_index(header):
     return next(
-        (index for index in range(EXPECTED_COLUMNS - 1, len(header))
+        (index for index in range(DESIGNATION_INDEX, len(header))
          if str(header[index]).strip().casefold() == "kit"),
-        EXPECTED_COLUMNS - 1,
+        DESIGNATION_INDEX,
     )
 
 
@@ -94,7 +97,8 @@ def _project_rows(rows, kit_index):
     for values in rows:
         if not values:
             continue
-        fields = (*values[:EXPECTED_COLUMNS - 1], values[kit_index])
+        designations = (*values[DESIGNATION_INDEX:kit_index], None, None)[:2]
+        fields = (*values[:DESIGNATION_INDEX], *designations, values[kit_index])
         row = tuple("" if value is None else str(value) for value in fields)
         if any(row):
             result.append(row)
@@ -121,10 +125,10 @@ def index_rows_by_identity(rows, include_kit=False):
     """
     indexed = {}
     for row in rows:
-        has_kit = row[15] != ""
+        has_kit = row[KIT_INDEX] != ""
         if has_kit != include_kit:
             continue
-        key = tuple(row[:5]) + ((row[15],) if include_kit else ())
+        key = tuple(row[:5]) + ((row[KIT_INDEX],) if include_kit else ())
         indexed.setdefault(key, []).append(row)
     return indexed
 
@@ -304,10 +308,12 @@ def removeKit(filename, *, template_path=TEMPLATE_PATH):
         sheet = workbook.active
         sheet.cell(row=1, column=6, value=name_commessa)
         sheet.cell(row=2, column=6, value=rows[1][5])
+        for column, header in enumerate(TRAILING_HEADERS, start=DESIGNATION_INDEX + 1):
+            sheet.cell(row=3, column=column, value=header)
 
         target_row = 4
         for index, row in enumerate(rows):
-            if index > 2 and row[15] == "":
+            if index > 2 and row[KIT_INDEX] == "":
                 for column, value in enumerate(row, start=1):
                     sheet.cell(row=target_row, column=column, value=value)
                 target_row += 1

@@ -7,11 +7,23 @@ from openpyxl import load_workbook
 
 from controllo_colori import apply_colors
 from template_paths import REPORT_TEMPLATE_PATH
-from utility import copy_worksheet_with_images, load_template, save_workbook_atomic
+from utility import (
+    DESIGNATION_INDEX, EXPECTED_COLUMNS, TRAILING_HEADERS, copy_worksheet_with_images,
+    load_template, save_workbook_atomic,
+)
+
+
+def write_change_row(sheet, row, values, *, fill=None, font=None):
+    for column, value in enumerate(values, start=1):
+        cell = sheet.cell(row=row, column=column, value=value)
+        if fill is not None:
+            cell.fill = fill
+        if font is not None:
+            cell.font = font
 
 
 def _has_changes(sheet, row=4):
-    return any(cell.value is not None for cell in sheet[row][:16])
+    return any(cell.value is not None for cell in sheet[row][:EXPECTED_COLUMNS])
 
 
 def _clear_change_rows(sheet):
@@ -19,8 +31,8 @@ def _clear_change_rows(sheet):
     while _has_changes(sheet, first_free_row):
         first_free_row += 1
     if first_free_row > 4:
-        blank_row = sheet[first_free_row][:16]
-        for row in sheet.iter_rows(min_row=4, max_row=first_free_row - 1, max_col=16):
+        blank_row = sheet[first_free_row][:EXPECTED_COLUMNS]
+        for row in sheet.iter_rows(min_row=4, max_row=first_free_row - 1, max_col=EXPECTED_COLUMNS):
             for cell, blank_cell in zip(row, blank_row):
                 cell.value = None
                 cell._style = copy(blank_cell._style)
@@ -42,6 +54,10 @@ def open_change_report(path, *, template_path=REPORT_TEMPLATE_PATH):
         _clear_change_rows(base)
     sheet = copy_worksheet_with_images(base)
     _clear_change_rows(sheet)
+    for column, header in enumerate(TRAILING_HEADERS, start=DESIGNATION_INDEX + 1):
+        cell = sheet.cell(row=3, column=column, value=header)
+        if not cell.has_style:
+            cell._style = copy(sheet.cell(row=3, column=DESIGNATION_INDEX + 1)._style)
     return workbook, sheet
 
 
