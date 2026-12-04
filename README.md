@@ -7,8 +7,8 @@ L'avvio apre un'interfaccia grafica con la cartella di lavoro, cinque fasi, avan
 ## Requisiti aziendali
 
 - Windows con Microsoft Excel installato: `main.py` usa Excel via COM per aggiornare i valori calcolati nel workbook.
-- Unità `Y:` collegata, con accesso al modello `Y:\Commesse\Z_TEMPLATE_AUTOGENERAZIONE_DISTINTA\Modello_Distinta_Posizioni_UTM.xlsx` per la generazione delle distinte.
-- Accesso alla condivisione `\\ccesrv00\Progettazione Elettrica\Commesse\Z_TEMPLATE_AUTOGENERAZIONE_DISTINTA` per il modello usato dai controlli dello storico.
+- Unità `Y:` collegata, con accesso al modello `Y:\Progettazione Meccanica\EPLAN P8\Progetti\CCS\Modello_Distinta_Posizioni_UTM.xlsx` per la generazione delle distinte.
+- Accesso al modello `Y:\Progettazione Meccanica\EPLAN P8\Progetti\CCS\Commessa_Distinta_Articoli_Posizioni_Template.xlsx` per i controlli dello storico.
 
 ## Avvio
 
@@ -22,6 +22,8 @@ python main.py
 Avviare il programma e usare **Sfoglia…** per selezionare `Distinta articoli <macchina>.xlsx`. Il nome della macchina deve corrispondere al nome della cartella che contiene il file. Per esempio, selezionare `PU100/Distinta articoli PU100.xlsx`. Il file di esempio incluso nel progetto può essere usato come `A21/Distinta articoli A21.xlsx`.
 
 Una cartella con una sola distinta compatibile può essere indicata anche direttamente nel campo del percorso. `COMPOSIZIONE_DISTINTE`, `NAVISION`, `STORICO_DISTINTE` e le eventuali cartelle dei kit vengono create accanto al file Excel selezionato. Da console si può passare il percorso del file o della cartella a `python main.py --console`.
+
+Il file `Elaborazione_distinta.log`, accanto alla distinta selezionata, registra l'orario di avvio, le fasi, i messaggi, l'esito, gli eventuali errori e la durata. Ogni elaborazione sovrascrive il log della propria cartella.
 
 Per generare `GeneratoreDistinta_UTM.exe`, installare `requirements-build.txt` e lanciare `pyinstaller --noconfirm main.spec`. I modelli Excel restano sulla condivisione aziendale.
 

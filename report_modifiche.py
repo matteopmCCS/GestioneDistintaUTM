@@ -5,17 +5,20 @@ from pathlib import Path
 from openpyxl import load_workbook
 
 from controllo_colori import apply_colors
-from utility import copy_worksheet_with_images, load_template, save_workbook_atomic
+from utility import TEMPLATE_DIRECTORY, copy_worksheet_with_images, load_template, save_workbook_atomic
 
 
-def open_change_report(path, template, previous_version):
+REPORT_TEMPLATE_PATH = TEMPLATE_DIRECTORY / "Commessa_Distinta_Articoli_Posizioni_Template.xlsx"
+
+
+def open_change_report(path, previous_version):
     if Path(path).is_file():
         workbook = load_workbook(path)
         previous_title = workbook.worksheets[-1].title
         sheet = copy_worksheet_with_images(workbook.worksheets[0])
         sheet.title = str(int(previous_title) + 1) if previous_title.isdecimal() else previous_title
     else:
-        workbook = load_template(template)
+        workbook = load_template(REPORT_TEMPLATE_PATH)
         sheet = workbook.active
         sheet.title = previous_version
     return workbook, sheet

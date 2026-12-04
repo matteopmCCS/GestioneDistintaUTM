@@ -25,7 +25,6 @@ def controllo_commessa(workbook_path):
 
         fname_2 = storico / fname
         fname_3 = 'MODIFICHE_DISTINTA.xlsx'
-        template_con_prima_sheet = '\\\\ccesrv00\\Progettazione Elettrica\\Commesse\\Z_TEMPLATE_AUTOGENERAZIONE_DISTINTA\\Commessa_Distinta_Articoli_Posizioni_Template.xlsx'
 
         vecchia_commessa = get_structure_from_xlsx(fname_2)
         print("vecchia commessa: ", len(vecchia_commessa))
@@ -40,7 +39,7 @@ def controllo_commessa(workbook_path):
 
 
         RIGA_INIZIALE = 4
-        wb, wb_sheet = open_change_report(fname_3, template_con_prima_sheet, num_version_storico)
+        wb, wb_sheet = open_change_report(fname_3, num_version_storico)
         wb_sheet.cell(row=1, column=6).value = nome_commessa
         wb_sheet.cell(row=2, column=6).value = data_modifica
 

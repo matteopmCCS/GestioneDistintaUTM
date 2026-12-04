@@ -24,9 +24,8 @@ EXPECTED_COLUMNS = 16
 VERSIONED_XLSX = re.compile(r"^(?P<base>.+)_(?P<version>\d+)\.xlsx$", re.IGNORECASE)
 _DIGITS = re.compile(r"\D+")
 EXCEL_DIGIT_WIDTH = 7  # Pixel per cifre del font standard Calibri 11 (96 dpi).
-TEMPLATE_PATH = Path(
-    r"Y:\Commesse\Z_TEMPLATE_AUTOGENERAZIONE_DISTINTA\Modello_Distinta_Posizioni_UTM.xlsx"
-)
+TEMPLATE_DIRECTORY = Path(r"Y:\Progettazione Meccanica\EPLAN P8\Progetti\CCS")
+TEMPLATE_PATH = TEMPLATE_DIRECTORY / "Modello_Distinta_Posizioni_UTM.xlsx"
 
 
 def get_structure_from_xlsx(fname, *, source=False):

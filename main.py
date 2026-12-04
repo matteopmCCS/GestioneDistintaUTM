@@ -1,16 +1,58 @@
 """Avvio da interfaccia grafica o da console."""
 
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime
 import logging
 import os
 import sys
 from functools import partial
+from time import perf_counter
+import traceback
 
 from workbook_name import resolve_workbook
+
+
+class _LogStream:
+    def __init__(self, stream, log):
+        self.stream = stream
+        self.log = log
+
+    def write(self, text):
+        written = self.log.write(text)
+        if self.stream is not None:
+            self.stream.write(text)
+        return written
+
+    def flush(self):
+        self.log.flush()
+        if self.stream is not None:
+            self.stream.flush()
 
 
 def run_pipeline(selection=None, on_stage=None):
     """Elabora il file selezionato e scrive i risultati nella sua cartella."""
     workbook_path = resolve_workbook(selection if selection is not None else os.getcwd())
+    log_path = workbook_path.parent / "Elaborazione_distinta.log"
+    started_at = perf_counter()
+    with log_path.open("w", encoding="utf-8", buffering=1) as log:
+        log.write(f"Avvio: {datetime.now().astimezone().isoformat(timespec='seconds')}\n")
+        log.write(f"Distinta: {workbook_path.name}\n")
+        stdout = _LogStream(sys.stdout, log)
+        stderr = _LogStream(sys.stderr, log)
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            try:
+                _process_workbook(workbook_path, on_stage)
+            except Exception:
+                log.write("\nERRORE: elaborazione interrotta.\n")
+                traceback.print_exc(file=log)
+                raise
+            else:
+                log.write("\nElaborazione completata.\n")
+            finally:
+                log.write(f"Durata: {perf_counter() - started_at:.1f} s\n")
+
+
+def _process_workbook(workbook_path, on_stage):
     import auto_generazione_distinta as agd
     import auto_generazione_distinta_kit as agdk
     import controllo_commessa as cc

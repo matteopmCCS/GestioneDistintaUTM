@@ -32,7 +32,6 @@ def controllo_commessa_kit(workbook_path):
             fname_1 = riepilogo
             fname_2 = storico / fname
             fname_3 = kit + '\\MODIFICHE_DISTINTA_' + kit + '.xlsx'
-            template_con_prima_sheet = '\\\\ccesrv00\\Progettazione Elettrica\\Commesse\\Z_TEMPLATE_AUTOGENERAZIONE_DISTINTA\\Commessa_Distinta_Articoli_Posizioni_Template.xlsx'
 
             nuova_commessa = get_structure_from_xlsx(fname_1)
             vecchia_commessa = get_structure_from_xlsx(fname_2)
@@ -48,7 +47,7 @@ def controllo_commessa_kit(workbook_path):
             black_font = Font(color='00000000')
             orange_background = PatternFill(start_color='00FF9900', end_color='00FF9900', fill_type="solid")
 
-            wb, wb_sheet = open_change_report(fname_3, template_con_prima_sheet, num_version_storico)
+            wb, wb_sheet = open_change_report(fname_3, num_version_storico)
             wb_sheet.cell(row=1, column=6).value = kit
             wb_sheet.cell(row=2, column=6).value = data_modifica
 
