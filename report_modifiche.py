@@ -87,6 +87,19 @@ def _align_existing_sheets(workbook, previous_version):
     return renamed
 
 
+def _activate_last_sheet(workbook):
+    worksheets = workbook.worksheets
+    last_sheet = next(sheet for sheet in reversed(worksheets) if sheet.sheet_state == "visible")
+    changed = workbook.active is not last_sheet
+    workbook.active = last_sheet
+    for sheet in worksheets:
+        selected = sheet is last_sheet
+        if bool(sheet.sheet_view.tabSelected) != selected:
+            sheet.sheet_view.tabSelected = selected
+            changed = True
+    return changed
+
+
 def save_change_report(workbook, sheet, path, version):
     """Colora e salva il report una sola volta, dopo aver scritto le differenze."""
     try:
@@ -101,11 +114,14 @@ def save_change_report(workbook, sheet, path, version):
                 workbook.remove(existing)
             sheet.title = title
             apply_colors(sheet)
+            _activate_last_sheet(workbook)
             save_workbook_atomic(workbook, path)
             return True
-        if repaired:
+        if repaired or Path(path).is_file():
             workbook.remove(sheet)
-            save_workbook_atomic(workbook, path)
+            selection_changed = _activate_last_sheet(workbook)
+            if repaired or selection_changed:
+                save_workbook_atomic(workbook, path)
         return False
     finally:
         workbook.close()
