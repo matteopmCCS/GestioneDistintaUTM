@@ -83,3 +83,5 @@ Le copie in `STORICO_DISTINTE`, anche per i kit, usano il nome del file di
 ingresso seguito dal numero di versione. Per `Distinta articoli A21.xlsx`,
 la prima copia è `Distinta articoli A21_0.xlsx`, poi `Distinta articoli A21_1.xlsx`.
 La numerazione prosegue dall'ultima versione presente anche se usa il vecchio nome.
+
+Nei report delle modifiche, il primo foglio si chiama `0`. Ogni confronto con differenze aggiunge un foglio numerato in sequenza (`1`, `2`, `3`).

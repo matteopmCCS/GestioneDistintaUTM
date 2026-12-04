@@ -10,12 +10,10 @@ from template_paths import REPORT_TEMPLATE_PATH
 from utility import copy_worksheet_with_images, load_template, save_workbook_atomic
 
 
-def open_change_report(path, previous_version, *, template_path=REPORT_TEMPLATE_PATH):
+def open_change_report(path, *, template_path=REPORT_TEMPLATE_PATH):
     if Path(path).is_file():
         workbook = load_workbook(path)
-        previous_title = workbook.worksheets[-1].title
         sheet = copy_worksheet_with_images(workbook.worksheets[0])
-        sheet.title = str(int(previous_title) + 1) if previous_title.isdecimal() else previous_title
         # Se il primo foglio contiene un confronto, riparti dal formato
         # della prima riga libera senza riportare i dati e i colori precedenti.
         first_free_row = 4
@@ -29,9 +27,27 @@ def open_change_report(path, previous_version, *, template_path=REPORT_TEMPLATE_
                     cell._style = copy(blank_cell._style)
     else:
         workbook = load_template(template_path)
-        sheet = workbook.active
-        sheet.title = previous_version
+        sheet = workbook["0"] if "0" in workbook.sheetnames else workbook.active
+        workbook.move_sheet(sheet, offset=-workbook.index(sheet))
     return workbook, sheet
+
+
+def _number_change_sheets(workbook, new_sheet):
+    worksheets = workbook.worksheets
+    change_sheets = [
+        sheet for sheet in worksheets
+        if sheet is worksheets[0] or sheet is new_sheet or sheet.title.isdecimal()
+    ]
+    renames = [
+        (sheet, str(index))
+        for index, sheet in enumerate(change_sheets)
+        if sheet.title != str(index)
+    ]
+    # Libera i nomi prima di riassegnarli per evitare i suffissi automatici di openpyxl.
+    for sheet, _ in renames:
+        sheet.title = "_Numerazione_"
+    for sheet, title in renames:
+        sheet.title = title
 
 
 def save_change_report(workbook, sheet, path):
@@ -39,6 +55,7 @@ def save_change_report(workbook, sheet, path):
     try:
         if any(cell.value is not None for cell in sheet[4][:16]):
             apply_colors(sheet)
+            _number_change_sheets(workbook, sheet)
             save_workbook_atomic(workbook, path)
             return True
         return False
