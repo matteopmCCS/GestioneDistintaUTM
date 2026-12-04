@@ -1,10 +1,11 @@
 from utility import *
 from report_modifiche import open_change_report, save_change_report
+from template_paths import REPORT_TEMPLATE_PATH
 from pathlib import Path
 from openpyxl.styles import Font, PatternFill
 
 
-def controllo_commessa_kit(workbook_path):
+def controllo_commessa_kit(workbook_path, *, template_path=REPORT_TEMPLATE_PATH):
 
     struct_commessa = get_structure_from_xlsx(workbook_path, source=True)
     kits = []
@@ -32,7 +33,6 @@ def controllo_commessa_kit(workbook_path):
             fname_1 = riepilogo
             fname_2 = storico / fname
             fname_3 = kit + '\\MODIFICHE_DISTINTA_' + kit + '.xlsx'
-            template_con_prima_sheet = '\\\\ccesrv00\\Progettazione Elettrica\\Commesse\\Z_TEMPLATE_AUTOGENERAZIONE_DISTINTA\\Commessa_Distinta_Articoli_Posizioni_Template.xlsx'
 
             nuova_commessa = get_structure_from_xlsx(fname_1)
             vecchia_commessa = get_structure_from_xlsx(fname_2)
@@ -48,7 +48,7 @@ def controllo_commessa_kit(workbook_path):
             black_font = Font(color='00000000')
             orange_background = PatternFill(start_color='00FF9900', end_color='00FF9900', fill_type="solid")
 
-            wb, wb_sheet = open_change_report(fname_3, template_con_prima_sheet, num_version_storico)
+            wb, wb_sheet = open_change_report(fname_3, num_version_storico, template_path=template_path)
             wb_sheet.cell(row=1, column=6).value = kit
             wb_sheet.cell(row=2, column=6).value = data_modifica
 
@@ -244,7 +244,7 @@ def controllo_commessa_kit(workbook_path):
             flag_trovato = 0
 
             for row_vc in vecchia_commessa:
-                if row_vc[15] != '':
+                if row_vc[15] == kit:
                     for row_nc in new_rows_by_key.get(tuple(row_vc[:5]) + (row_vc[15],), ()):
                         if row_nc[15] != '':
                                 if ((row_nc[0] == row_vc[0]) and (row_nc[1] == row_vc[1]) and (
@@ -311,8 +311,8 @@ def controllo_commessa_kit(workbook_path):
                         # print("cambia colore di tutte le celle in rosso")
                 flag_trovato = 0
 
-            if save_change_report(wb, wb_sheet, fname_3, num_version_storico):
-                save_history_version(storico, workbook_path, workbook_path)
+            if save_change_report(wb, wb_sheet, fname_3):
+                save_history_version(storico, workbook_path, riepilogo)
 
             print("completato!")
             # wb.create_sheet(str(int(last_sheet)+1))

@@ -11,6 +11,7 @@ from esportazione_distinte import (
     genera_file_speciali,
     leggi_distinta_sorgente,
 )
+from template_paths import TEMPLATE_PATH
 from utility import get_kit_index, get_structure_from_xlsx, removeKit
 
 
@@ -63,7 +64,7 @@ def preview(workbook_path):
                 pythoncom.CoUninitialize()
 
 
-def auto_generazione_distinta(workbook_path):
+def auto_generazione_distinta(workbook_path, *, template_path=TEMPLATE_PATH):
     print("Generazione distinta in corso...")
 
     rows = get_structure_from_xlsx(workbook_path, source=True)
@@ -85,11 +86,12 @@ def auto_generazione_distinta(workbook_path):
                 shutil.move(file, archive / file.name)
     Path("STORICO_DISTINTE").mkdir(exist_ok=True)
 
-    removeKit(workbook_path)
+    removeKit(workbook_path, template_path=template_path)
     header, source_rows = leggi_distinta_sorgente(workbook_path)
     kit_index = get_kit_index(header)
     genera_file_speciali(
-        header, source_rows, commessa, data_creazione, Path("COMPOSIZIONE_DISTINTE")
+        header, source_rows, commessa, data_creazione, Path("COMPOSIZIONE_DISTINTE"),
+        template_path=template_path,
     )
     genera_file_per_luogo(
         header,
@@ -98,5 +100,6 @@ def auto_generazione_distinta(workbook_path):
         data_creazione,
         Path("."),
         ("um", "qtà"),
+        template_path=template_path,
     )
     print("\nGenerazione distinta completata!")
