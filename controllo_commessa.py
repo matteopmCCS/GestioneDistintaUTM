@@ -10,8 +10,6 @@ def controllo_commessa(workbook_path, *, template_path=REPORT_TEMPLATE_PATH):
     storico = Path("STORICO_DISTINTE")
     fname = get_last_file_version(storico)
 
-    #salvo il numero dell'ultima versione
-    num_version_storico = Path(fname).stem.rsplit("_", 1)[-1]
 
     commessa = get_structure_from_xlsx(workbook_path, source=True)
 
@@ -40,7 +38,7 @@ def controllo_commessa(workbook_path, *, template_path=REPORT_TEMPLATE_PATH):
 
 
         RIGA_INIZIALE = 4
-        wb, wb_sheet = open_change_report(fname_3, num_version_storico, template_path=template_path)
+        wb, wb_sheet = open_change_report(fname_3, template_path=template_path)
         wb_sheet.cell(row=1, column=6).value = nome_commessa
         wb_sheet.cell(row=2, column=6).value = data_modifica
 

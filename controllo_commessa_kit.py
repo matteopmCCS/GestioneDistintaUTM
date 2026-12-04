@@ -26,7 +26,6 @@ def controllo_commessa_kit(workbook_path, *, template_path=REPORT_TEMPLATE_PATH)
         fname = get_last_file_version(storico)
 
         # salvo il numero dell'ultima versione
-        num_version_storico = Path(fname).stem.rsplit("_", 1)[-1]
         RIGA_INIZIALE = 4
         if fname != "vuoto":
 
@@ -48,7 +47,7 @@ def controllo_commessa_kit(workbook_path, *, template_path=REPORT_TEMPLATE_PATH)
             black_font = Font(color='00000000')
             orange_background = PatternFill(start_color='00FF9900', end_color='00FF9900', fill_type="solid")
 
-            wb, wb_sheet = open_change_report(fname_3, num_version_storico, template_path=template_path)
+            wb, wb_sheet = open_change_report(fname_3, template_path=template_path)
             wb_sheet.cell(row=1, column=6).value = kit
             wb_sheet.cell(row=2, column=6).value = data_modifica
 
