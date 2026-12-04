@@ -6,6 +6,7 @@ from pathlib import Path
 import queue
 import sys
 import threading
+from time import perf_counter
 import traceback
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -44,7 +45,9 @@ def launch(run_pipeline):
     initial_directory = Path.cwd()
     status_var = tk.StringVar(value="Pronto. Seleziona la distinta da elaborare.")
     phase_var = tk.StringVar(value="Nessuna operazione in corso")
+    elapsed_var = tk.StringVar(value="Tempo di elaborazione: —")
     is_running = False
+    started_at = None
     worker = None
 
     container = ttk.Frame(root, padding=16)
@@ -69,9 +72,9 @@ def launch(run_pipeline):
     progress = ttk.Progressbar(container, mode="determinate", maximum=5, value=0)
     progress.pack(fill="x", pady=(7, 5))
     ttk.Label(container, textvariable=status_var).pack(anchor="w", pady=(0, 10))
+    ttk.Label(container, textvariable=elapsed_var).pack(anchor="w", pady=(0, 8))
 
     log_frame = ttk.LabelFrame(container, text="Operazioni e messaggi", padding=8)
-    log_frame.pack(fill="both", expand=True)
     # Un Text con l'altezza predefinita (24 righe) spingeva i pulsanti sotto
     # il bordo inferiore su molte risoluzioni Windows.
     log = tk.Text(log_frame, height=10, wrap="word", state="disabled", font=("Consolas", 9))
@@ -81,11 +84,12 @@ def launch(run_pipeline):
     scrollbar.pack(side="right", fill="y")
 
     button_row = ttk.Frame(container)
-    button_row.pack(fill="x", pady=(12, 0))
+    button_row.pack(side="bottom", fill="x", pady=(12, 0))
     start_button = ttk.Button(button_row, text="Avvia elaborazione", state="disabled")
     start_button.pack(side="left")
     close_button = ttk.Button(button_row, text="Chiudi", command=root.destroy)
     close_button.pack(side="right")
+    log_frame.pack(fill="both", expand=True)
 
     def append_log(text):
         log.configure(state="normal")
@@ -126,15 +130,23 @@ def launch(run_pipeline):
             selection_var.set(selected)
             refresh_workbook_status(show_error=True)
 
+    def show_elapsed(seconds):
+        minutes, tenths = divmod(int(seconds * 10), 600)
+        seconds, fraction = divmod(tenths, 10)
+        elapsed_var.set(f"Tempo di elaborazione: {minutes:02d}:{seconds:02d},{fraction}")
+
     def start():
-        nonlocal is_running, worker
+        nonlocal is_running, started_at, worker
         if is_running:
             return
+        requested_at = perf_counter()
         workbook = refresh_workbook_status(show_error=True)
         if workbook is None:
             return
 
         is_running = True
+        started_at = requested_at
+        show_elapsed(0)
         start_button.configure(state="disabled")
         browse_button.configure(state="disabled")
         selection_entry.configure(state="disabled")
@@ -149,9 +161,9 @@ def launch(run_pipeline):
                 writer_err = _QueueWriter(events, "log")
                 with redirect_stdout(writer_out), redirect_stderr(writer_err):
                     run_pipeline(workbook, lambda index, total, label: events.put(("stage", (index, total, label))))
-                events.put(("finished", None))
+                events.put(("finished", (perf_counter(), None)))
             except Exception:
-                events.put(("error", traceback.format_exc()))
+                events.put(("finished", (perf_counter(), traceback.format_exc())))
 
         worker = threading.Thread(target=work, name="distinta-worker", daemon=True)
         worker.start()
@@ -169,24 +181,25 @@ def launch(run_pipeline):
                     phase_var.set(f"Fase {index}/{total}: {label}")
                     status_var.set("Operazione in corso…")
                 elif kind == "finished":
+                    finished_at, error = payload
+                    show_elapsed(finished_at - started_at)
                     is_running = False
-                    progress.configure(value=progress.cget("maximum"))
-                    phase_var.set("Elaborazione completata")
-                    status_var.set("Tutte le operazioni sono terminate.")
-                    append_log("\nElaborazione completata.\n")
-                    refresh_workbook_status()
-                    browse_button.configure(state="normal")
-                    selection_entry.configure(state="normal")
-                elif kind == "error":
-                    is_running = False
-                    phase_var.set("Elaborazione interrotta")
-                    status_var.set("Si è verificato un errore. Leggi i dettagli qui sotto.")
-                    append_log("\nERRORE:\n" + payload + "\n")
+                    if error is None:
+                        progress.configure(value=progress.cget("maximum"))
+                        phase_var.set("Elaborazione completata")
+                        status_var.set("Tutte le operazioni sono terminate.")
+                        append_log("\nElaborazione completata.\n")
+                    else:
+                        phase_var.set("Elaborazione interrotta")
+                        status_var.set("Si è verificato un errore. Leggi i dettagli qui sotto.")
+                        append_log("\nERRORE:\n" + error + "\n")
                     refresh_workbook_status()
                     browse_button.configure(state="normal")
                     selection_entry.configure(state="normal")
         except queue.Empty:
             pass
+        if is_running:
+            show_elapsed(perf_counter() - started_at)
         root.after(100, poll_events)
 
     def on_close():
