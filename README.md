@@ -7,7 +7,7 @@ L'avvio apre un'interfaccia grafica con la cartella di lavoro, cinque fasi, avan
 ## Requisiti aziendali
 
 - Windows con Microsoft Excel installato: `main.py` usa Excel via COM per aggiornare i valori calcolati nel workbook.
-- Unità `Y:` collegata, con accesso al modello `Y:\Commesse\Z_TEMPLATE_AUTOGENERAZIONE_DISTINTA\Modello_Distinta_Posizioni_UTM.xlsx` per la generazione delle distinte.
+- Unità `Y:` collegata, con accesso al modello `Y:\Progettazione Meccanica\EPLAN P8\Progetti\CCS\Modello_Distinta_Posizioni_UTM.xlsx` per la generazione delle distinte.
 - Accesso alla condivisione `\\ccesrv00\Progettazione Elettrica\Commesse\Z_TEMPLATE_AUTOGENERAZIONE_DISTINTA` per il modello usato dai controlli dello storico.
 
 ## Avvio
