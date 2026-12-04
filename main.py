@@ -39,8 +39,8 @@ def run_pipeline(selection=None, on_stage=None, *, template_directory=TEMPLATE_D
     report_template_path = template_directory / REPORT_TEMPLATE_PATH.name
     log_path = workbook_path.parent / "Elaborazione_distinta.log"
     started_at = perf_counter()
-    with log_path.open("w", encoding="utf-8", buffering=1) as log:
-        log.write(f"Avvio: {datetime.now().astimezone().isoformat(timespec='seconds')}\n")
+    with log_path.open("a", encoding="utf-8", buffering=1) as log:
+        log.write(f"\n--- Elaborazione ---\nAvvio: {datetime.now().astimezone().isoformat(timespec='seconds')}\n")
         log.write(f"Distinta: {workbook_path.name}\n")
         log.write(f"Cartella modelli Excel: {template_directory}\n")
         stdout = _LogStream(sys.stdout, log)
