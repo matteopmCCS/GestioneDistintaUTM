@@ -11,6 +11,7 @@ import traceback
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
+from path_preferences import load_paths, save_path
 from template_paths import TEMPLATE_DIRECTORY
 from workbook_name import resolve_workbook
 
@@ -42,8 +43,9 @@ def launch(run_pipeline):
     root.geometry("820x640")
     root.minsize(680, 510)
 
-    selection_var = tk.StringVar(value=str(_application_folder()))
-    template_var = tk.StringVar(value=str(TEMPLATE_DIRECTORY))
+    paths = load_paths()
+    selection_var = tk.StringVar(value=paths.get("distinta", str(_application_folder())))
+    template_var = tk.StringVar(value=paths.get("modelli", str(TEMPLATE_DIRECTORY)))
     initial_directory = Path.cwd()
     status_var = tk.StringVar(value="Pronto. Seleziona la distinta da elaborare.")
     phase_var = tk.StringVar(value="Nessuna operazione in corso")
@@ -109,6 +111,12 @@ def launch(run_pipeline):
     def selected_path():
         return initial_directory / os.path.expanduser(selection_var.get())
 
+    def remember_path(key, path):
+        try:
+            save_path(key, os.path.abspath(path))
+        except OSError as error:
+            append_log(f"Impossibile salvare il percorso selezionato: {error}\n")
+
     def refresh_workbook_status(*_, show_error=False):
         try:
             if not selection_var.get():
@@ -127,6 +135,10 @@ def launch(run_pipeline):
     def monitor_workbook():
         refresh_workbook_status()
         root.after(500, monitor_workbook)
+
+    def selection_changed(*_):
+        if refresh_workbook_status() is not None:
+            remember_path("distinta", selected_path())
 
     def browse_workbook():
         path = selected_path() if selection_var.get() else _application_folder()
@@ -153,6 +165,7 @@ def launch(run_pipeline):
         )
         if selected:
             template_var.set(selected)
+            remember_path("modelli", selected)
 
     def start():
         nonlocal is_running, started_at, worker
@@ -242,7 +255,7 @@ def launch(run_pipeline):
     template_button.configure(command=browse_templates)
     start_button.configure(command=start)
     close_button.configure(command=on_close)
-    selection_var.trace_add("write", refresh_workbook_status)
+    selection_var.trace_add("write", selection_changed)
     monitor_workbook()
     root.protocol("WM_DELETE_WINDOW", on_close)
     root.after(100, poll_events)

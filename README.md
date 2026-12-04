@@ -23,9 +23,9 @@ Avviare il programma e usare **Sfoglia…** per selezionare `Distinta articoli <
 
 Una cartella con una sola distinta compatibile può essere indicata anche direttamente nel campo del percorso. `COMPOSIZIONE_DISTINTE`, `NAVISION`, `STORICO_DISTINTE` e le eventuali cartelle dei kit vengono create accanto al file Excel selezionato. Da console si può passare il percorso del file o della cartella a `python main.py --console`.
 
-Il file `Elaborazione_distinta.log`, accanto alla distinta selezionata, registra l'orario di avvio, le fasi, i messaggi, l'esito, gli eventuali errori e la durata. Ogni elaborazione sovrascrive il log della propria cartella.
+Il file `Elaborazione_distinta.log`, accanto alla distinta selezionata, registra l'orario di avvio, le fasi, i messaggi, l'esito, gli eventuali errori e la durata. Ogni elaborazione aggiunge una sezione in coda allo stesso file, conservando le registrazioni precedenti.
 
-In **Cartella modelli Excel**, usare **Cambia cartella…** per scegliere una cartella con i due modelli. La scelta vale per la sessione. All'avvio del programma il campo mostra il percorso aziendale predefinito.
+In **Cartella modelli Excel**, usare **Cambia cartella…** per scegliere una cartella con i due modelli. Il programma ripropone all'avvio l'ultima distinta valida e l'ultima cartella dei modelli selezionate. Al primo avvio viene proposto il percorso aziendale dei modelli. Le preferenze di Windows sono salvate in `%LOCALAPPDATA%\GeneratoreDistinta_UTM\percorsi.json`.
 
 Per generare `GeneratoreDistinta_UTM.exe`, installare `requirements-build.txt` e lanciare `pyinstaller --noconfirm main.spec`. I modelli Excel restano sulla condivisione aziendale.
 
