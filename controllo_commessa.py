@@ -1,10 +1,11 @@
 from utility import *
 from report_modifiche import open_change_report, save_change_report
+from template_paths import REPORT_TEMPLATE_PATH
 from workbook_name import composition_stem
 from pathlib import Path
 from openpyxl.styles import Font, PatternFill
 
-def controllo_commessa(workbook_path):
+def controllo_commessa(workbook_path, *, template_path=REPORT_TEMPLATE_PATH):
     print("\nControllo modifiche distinta in corso...", end="")
     storico = Path("STORICO_DISTINTE")
     fname = get_last_file_version(storico)
@@ -39,7 +40,7 @@ def controllo_commessa(workbook_path):
 
 
         RIGA_INIZIALE = 4
-        wb, wb_sheet = open_change_report(fname_3, num_version_storico)
+        wb, wb_sheet = open_change_report(fname_3, num_version_storico, template_path=template_path)
         wb_sheet.cell(row=1, column=6).value = nome_commessa
         wb_sheet.cell(row=2, column=6).value = data_modifica
 
@@ -301,7 +302,7 @@ def controllo_commessa(workbook_path):
                     RIGA_INIZIALE = RIGA_INIZIALE +1
                     #print("cambia colore di tutte le celle in rosso")
             flag_trovato = 0
-        if save_change_report(wb, wb_sheet, fname_3, num_version_storico):
+        if save_change_report(wb, wb_sheet, fname_3):
             save_history_version(storico, workbook_path, fname_1)
         print("completato!")
 

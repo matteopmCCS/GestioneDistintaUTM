@@ -25,6 +25,8 @@ Una cartella con una sola distinta compatibile può essere indicata anche dirett
 
 Il file `Elaborazione_distinta.log`, accanto alla distinta selezionata, registra l'orario di avvio, le fasi, i messaggi, l'esito, gli eventuali errori e la durata. Ogni elaborazione sovrascrive il log della propria cartella.
 
+In **Cartella modelli Excel**, usare **Cambia cartella…** per scegliere una cartella con i due modelli. La scelta vale per la sessione. All'avvio del programma il campo mostra il percorso aziendale predefinito.
+
 Per generare `GeneratoreDistinta_UTM.exe`, installare `requirements-build.txt` e lanciare `pyinstaller --noconfirm main.spec`. I modelli Excel restano sulla condivisione aziendale.
 
 Per la versione ad avvio rapido, eseguire `pyinstaller --noconfirm main.spec -- --onedir`. Conservare la cartella `_internal` accanto a `GeneratoreDistinta_UTM.exe` e avviare il programma dopo aver estratto l'intero pacchetto.
@@ -79,5 +81,5 @@ I due file comprendono sia le righe standard sia quelle kit.
 
 Le copie in `STORICO_DISTINTE`, anche per i kit, usano il nome del file di
 ingresso seguito dal numero di versione. Per `Distinta articoli A21.xlsx`,
-la prima copia è `Distinta articoli A21_1.xlsx`, poi `Distinta articoli A21_2.xlsx`.
+la prima copia è `Distinta articoli A21_0.xlsx`, poi `Distinta articoli A21_1.xlsx`.
 La numerazione prosegue dall'ultima versione presente anche se usa il vecchio nome.

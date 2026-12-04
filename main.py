@@ -4,11 +4,13 @@ from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime
 import logging
 import os
+from pathlib import Path
 import sys
 from functools import partial
 from time import perf_counter
 import traceback
 
+from template_paths import REPORT_TEMPLATE_PATH, TEMPLATE_DIRECTORY, TEMPLATE_PATH
 from workbook_name import resolve_workbook
 
 
@@ -29,19 +31,25 @@ class _LogStream:
             self.stream.flush()
 
 
-def run_pipeline(selection=None, on_stage=None):
+def run_pipeline(selection=None, on_stage=None, *, template_directory=TEMPLATE_DIRECTORY):
     """Elabora il file selezionato e scrive i risultati nella sua cartella."""
     workbook_path = resolve_workbook(selection if selection is not None else os.getcwd())
+    template_directory = Path(os.path.abspath(os.path.expanduser(template_directory)))
+    template_path = template_directory / TEMPLATE_PATH.name
+    report_template_path = template_directory / REPORT_TEMPLATE_PATH.name
     log_path = workbook_path.parent / "Elaborazione_distinta.log"
     started_at = perf_counter()
     with log_path.open("w", encoding="utf-8", buffering=1) as log:
         log.write(f"Avvio: {datetime.now().astimezone().isoformat(timespec='seconds')}\n")
         log.write(f"Distinta: {workbook_path.name}\n")
+        log.write(f"Cartella modelli Excel: {template_directory}\n")
         stdout = _LogStream(sys.stdout, log)
         stderr = _LogStream(sys.stderr, log)
         with redirect_stdout(stdout), redirect_stderr(stderr):
             try:
-                _process_workbook(workbook_path, on_stage)
+                if not template_path.is_file():
+                    raise FileNotFoundError(f"Modello Excel non raggiungibile: {template_path}")
+                _process_workbook(workbook_path, on_stage, template_path, report_template_path)
             except Exception:
                 log.write("\nERRORE: elaborazione interrotta.\n")
                 traceback.print_exc(file=log)
@@ -52,7 +60,7 @@ def run_pipeline(selection=None, on_stage=None):
                 log.write(f"Durata: {perf_counter() - started_at:.1f} s\n")
 
 
-def _process_workbook(workbook_path, on_stage):
+def _process_workbook(workbook_path, on_stage, template_path, report_template_path):
     import auto_generazione_distinta as agd
     import auto_generazione_distinta_kit as agdk
     import controllo_commessa as cc
@@ -60,10 +68,10 @@ def _process_workbook(workbook_path, on_stage):
 
     stages = (
         ("Aggiornamento formule Excel", partial(agd.preview, workbook_path)),
-        ("Generazione distinte standard", partial(agd.auto_generazione_distinta, workbook_path)),
-        ("Confronto storico e colori standard", partial(cc.controllo_commessa, workbook_path)),
-        ("Generazione distinte kit", partial(agdk.auto_generazione_distinta_kit, workbook_path)),
-        ("Confronto storico e colori kit", partial(cck.controllo_commessa_kit, workbook_path)),
+        ("Generazione distinte standard", partial(agd.auto_generazione_distinta, workbook_path, template_path=template_path)),
+        ("Confronto storico e colori standard", partial(cc.controllo_commessa, workbook_path, template_path=report_template_path)),
+        ("Generazione distinte kit", partial(agdk.auto_generazione_distinta_kit, workbook_path, template_path=template_path)),
+        ("Confronto storico e colori kit", partial(cck.controllo_commessa_kit, workbook_path, template_path=report_template_path)),
     )
     total = len(stages)
     previous_directory = os.getcwd()

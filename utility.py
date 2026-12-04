@@ -18,14 +18,13 @@ from openpyxl.utils import get_column_letter
 from openpyxl.utils.units import pixels_to_EMU
 from PIL import ImageFont
 
+from template_paths import TEMPLATE_PATH
 from workbook_name import WORKBOOK_STEM, composition_stem
 
 EXPECTED_COLUMNS = 16
 VERSIONED_XLSX = re.compile(r"^(?P<base>.+)_(?P<version>\d+)\.xlsx$", re.IGNORECASE)
 _DIGITS = re.compile(r"\D+")
 EXCEL_DIGIT_WIDTH = 7  # Pixel per cifre del font standard Calibri 11 (96 dpi).
-TEMPLATE_DIRECTORY = Path(r"Y:\Progettazione Meccanica\EPLAN P8\Progetti\CCS")
-TEMPLATE_PATH = TEMPLATE_DIRECTORY / "Modello_Distinta_Posizioni_UTM.xlsx"
 
 
 def get_structure_from_xlsx(fname, *, source=False):
@@ -269,11 +268,11 @@ def get_last_file_version(path):
 
 
 def save_history_version(directory, workbook_path, content_path):
-    """Archivia il contenuto con il nome della distinta di ingresso e il numero successivo."""
+    """Archivia la distinta a partire dalla versione 0 e incrementa l'ultima versione."""
     directory = Path(directory)
     latest = get_last_file_version(directory)
     match = VERSIONED_XLSX.fullmatch(latest)
-    version = int(match.group("version")) + 1 if match else 1
+    version = int(match.group("version")) + 1 if match else 0
     workbook_path = Path(workbook_path)
     destination = directory / f"{workbook_path.stem}_{version}{workbook_path.suffix}"
     directory.mkdir(parents=True, exist_ok=True)
@@ -281,7 +280,7 @@ def save_history_version(directory, workbook_path, content_path):
     return destination
 
 
-def removeKit(filename):
+def removeKit(filename, *, template_path=TEMPLATE_PATH):
     """Crea nella cartella di output la distinta contenente solo righe non kit."""
     rows = get_structure_from_xlsx(filename, source=True)
     if len(rows) < 2:
@@ -292,10 +291,10 @@ def removeKit(filename):
     output_dir = Path("COMPOSIZIONE_DISTINTE")
     output_dir.mkdir(parents=True, exist_ok=True)
     output_path = output_dir / f"{composition_stem(name_commessa)}.xlsx"
-    if not TEMPLATE_PATH.is_file():
-        raise FileNotFoundError(f"Modello Excel aziendale non raggiungibile: {TEMPLATE_PATH}")
+    if not template_path.is_file():
+        raise FileNotFoundError(f"Modello Excel aziendale non raggiungibile: {template_path}")
 
-    workbook = load_template(TEMPLATE_PATH)
+    workbook = load_template(template_path)
     try:
         sheet = workbook.active
         sheet.cell(row=1, column=6, value=name_commessa)

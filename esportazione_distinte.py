@@ -7,7 +7,8 @@ from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation
 
 from create_pdf import create_pdf
-from utility import TEMPLATE_PATH, load_template, read_source_workbook, save_workbook_atomic
+from template_paths import TEMPLATE_PATH
+from utility import load_template, read_source_workbook, save_workbook_atomic
 from workbook_name import composition_stem
 
 
@@ -15,8 +16,8 @@ LUOGO_BASE = re.compile(r'M[^\s<>:"/\\|?*\x00-\x1f]*')
 FILE_TUBAZIONI = "tubazioni e raccorderia.xlsx"
 
 
-def salva_distinta(rows, commessa, data_creazione, destination, *, intestazione=None):
-    workbook = load_template(TEMPLATE_PATH)
+def salva_distinta(rows, commessa, data_creazione, destination, *, intestazione=None, template_path=TEMPLATE_PATH):
+    workbook = load_template(template_path)
     try:
         sheet = workbook.active
         sheet.cell(row=1, column=6).value = commessa
@@ -55,7 +56,7 @@ def leggi_distinta_sorgente(source):
     return header, [row for row in rows if any(has_value(value) for value in row)]
 
 
-def genera_file_speciali(header, rows, commessa, data_creazione, directory):
+def genera_file_speciali(header, rows, commessa, data_creazione, directory, *, template_path=TEMPLATE_PATH):
     q_counts = Counter(row[16] for row in rows if row != header and has_value(row[16]))
     dominant_value, dominant_count = max(q_counts.items(), key=lambda item: item[1], default=(None, 0))
     different_count = sum(q_counts.values()) - dominant_count
@@ -76,7 +77,7 @@ def genera_file_speciali(header, rows, commessa, data_creazione, directory):
     for filename, records in ((FILE_TUBAZIONI, tubazioni), (file_errori, errori)):
         destination = directory / filename
         if records:
-            salva_distinta(records, commessa, data_creazione, destination, intestazione=header)
+            salva_distinta(records, commessa, data_creazione, destination, intestazione=header, template_path=template_path)
             if filename == FILE_TUBAZIONI:
                 create_pdf(destination)
             print(f"  {filename}: {len(records)} righe", flush=True)
@@ -86,7 +87,7 @@ def genera_file_speciali(header, rows, commessa, data_creazione, directory):
                 destination.with_suffix(".pdf").unlink(missing_ok=True)
 
 
-def genera_file_per_luogo(header, rows, commessa, data_creazione, directory, intestazioni_csv):
+def genera_file_per_luogo(header, rows, commessa, data_creazione, directory, intestazioni_csv, *, template_path=TEMPLATE_PATH):
     righe_per_luogo = defaultdict(list)
     for row in rows:
         luogo = str(row[3] or "").partition(".")[0]
@@ -105,7 +106,7 @@ def genera_file_per_luogo(header, rows, commessa, data_creazione, directory, int
             continue
 
         print(f"  {commessa}, {luogo}: {len(luogo_rows)} righe", flush=True)
-        salva_distinta(luogo_rows, commessa, data_creazione, xlsx, intestazione=header)
+        salva_distinta(luogo_rows, commessa, data_creazione, xlsx, intestazione=header, template_path=template_path)
         create_pdf(xlsx)
 
         temporary = destination.with_suffix(".csv.tmp")

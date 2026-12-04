@@ -1,39 +1,46 @@
 """Apertura e salvataggio dei report di confronto con lo storico."""
 
+from copy import copy
 from pathlib import Path
 
 from openpyxl import load_workbook
 
 from controllo_colori import apply_colors
-from utility import TEMPLATE_DIRECTORY, copy_worksheet_with_images, load_template, save_workbook_atomic
+from template_paths import REPORT_TEMPLATE_PATH
+from utility import copy_worksheet_with_images, load_template, save_workbook_atomic
 
 
-REPORT_TEMPLATE_PATH = TEMPLATE_DIRECTORY / "Commessa_Distinta_Articoli_Posizioni_Template.xlsx"
-
-
-def open_change_report(path, previous_version):
+def open_change_report(path, previous_version, *, template_path=REPORT_TEMPLATE_PATH):
     if Path(path).is_file():
         workbook = load_workbook(path)
         previous_title = workbook.worksheets[-1].title
         sheet = copy_worksheet_with_images(workbook.worksheets[0])
         sheet.title = str(int(previous_title) + 1) if previous_title.isdecimal() else previous_title
+        # Se il primo foglio contiene un confronto, riparti dal formato
+        # della prima riga libera senza riportare i dati e i colori precedenti.
+        first_free_row = 4
+        while any(cell.value is not None for cell in sheet[first_free_row][:16]):
+            first_free_row += 1
+        if first_free_row > 4:
+            blank_row = sheet[first_free_row][:16]
+            for row in sheet.iter_rows(min_row=4, max_row=first_free_row - 1, max_col=16):
+                for cell, blank_cell in zip(row, blank_row):
+                    cell.value = None
+                    cell._style = copy(blank_cell._style)
     else:
-        workbook = load_template(REPORT_TEMPLATE_PATH)
+        workbook = load_template(template_path)
         sheet = workbook.active
         sheet.title = previous_version
     return workbook, sheet
 
 
-def save_change_report(workbook, sheet, path, previous_version):
+def save_change_report(workbook, sheet, path):
     """Colora e salva il report una sola volta, dopo aver scritto le differenze."""
     try:
         if any(cell.value is not None for cell in sheet[4][:16]):
             apply_colors(sheet)
             save_workbook_atomic(workbook, path)
             return True
-        names = workbook.sheetnames
-        if len(names) < 2 or (names[0] == "0" and names[1] == previous_version):
-            Path(path).unlink(missing_ok=True)
         return False
     finally:
         workbook.close()

@@ -11,6 +11,7 @@ import traceback
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
+from template_paths import TEMPLATE_DIRECTORY
 from workbook_name import resolve_workbook
 
 
@@ -38,10 +39,11 @@ def launch(run_pipeline):
     events = queue.Queue()
     root = tk.Tk()
     root.title("Generatore Distinte")
-    root.geometry("820x590")
-    root.minsize(680, 460)
+    root.geometry("820x640")
+    root.minsize(680, 510)
 
     selection_var = tk.StringVar(value=str(_application_folder()))
+    template_var = tk.StringVar(value=str(TEMPLATE_DIRECTORY))
     initial_directory = Path.cwd()
     status_var = tk.StringVar(value="Pronto. Seleziona la distinta da elaborare.")
     phase_var = tk.StringVar(value="Nessuna operazione in corso")
@@ -67,6 +69,13 @@ def launch(run_pipeline):
 
     workbook_label = ttk.Label(container)
     workbook_label.pack(anchor="w", pady=(6, 12))
+
+    ttk.Label(container, text="Cartella modelli Excel").pack(anchor="w")
+    template_row = ttk.Frame(container)
+    template_row.pack(fill="x", pady=(4, 12))
+    ttk.Entry(template_row, textvariable=template_var, state="readonly").pack(side="left", fill="x", expand=True)
+    template_button = ttk.Button(template_row, text="Cambia cartella…")
+    template_button.pack(side="left", padx=(8, 0))
 
     ttk.Label(container, textvariable=phase_var, font=("Segoe UI", 11, "bold")).pack(anchor="w")
     progress = ttk.Progressbar(container, mode="determinate", maximum=5, value=0)
@@ -135,6 +144,16 @@ def launch(run_pipeline):
         seconds, fraction = divmod(tenths, 10)
         elapsed_var.set(f"Tempo di elaborazione: {minutes:02d}:{seconds:02d},{fraction}")
 
+    def browse_templates():
+        selected = filedialog.askdirectory(
+            title="Seleziona la cartella dei modelli Excel",
+            initialdir=template_var.get(),
+            mustexist=True,
+            parent=root,
+        )
+        if selected:
+            template_var.set(selected)
+
     def start():
         nonlocal is_running, started_at, worker
         if is_running:
@@ -143,12 +162,14 @@ def launch(run_pipeline):
         workbook = refresh_workbook_status(show_error=True)
         if workbook is None:
             return
+        template_directory = Path(template_var.get())
 
         is_running = True
         started_at = requested_at
         show_elapsed(0)
         start_button.configure(state="disabled")
         browse_button.configure(state="disabled")
+        template_button.configure(state="disabled")
         selection_entry.configure(state="disabled")
         progress.configure(value=0)
         phase_var.set("Preparazione elaborazione…")
@@ -160,7 +181,11 @@ def launch(run_pipeline):
                 writer_out = _QueueWriter(events, "log")
                 writer_err = _QueueWriter(events, "log")
                 with redirect_stdout(writer_out), redirect_stderr(writer_err):
-                    run_pipeline(workbook, lambda index, total, label: events.put(("stage", (index, total, label))))
+                    run_pipeline(
+                        workbook,
+                        lambda index, total, label: events.put(("stage", (index, total, label))),
+                        template_directory=template_directory,
+                    )
                 events.put(("finished", (perf_counter(), None)))
             except Exception:
                 events.put(("finished", (perf_counter(), traceback.format_exc())))
@@ -195,6 +220,7 @@ def launch(run_pipeline):
                         append_log("\nERRORE:\n" + error + "\n")
                     refresh_workbook_status()
                     browse_button.configure(state="normal")
+                    template_button.configure(state="normal")
                     selection_entry.configure(state="normal")
         except queue.Empty:
             pass
@@ -213,6 +239,7 @@ def launch(run_pipeline):
         root.destroy()
 
     browse_button.configure(command=browse_workbook)
+    template_button.configure(command=browse_templates)
     start_button.configure(command=start)
     close_button.configure(command=on_close)
     selection_var.trace_add("write", refresh_workbook_status)
