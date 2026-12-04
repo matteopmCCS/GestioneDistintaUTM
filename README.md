@@ -84,4 +84,4 @@ ingresso seguito dal numero di versione. Per `Distinta articoli A21.xlsx`,
 la prima copia è `Distinta articoli A21_0.xlsx`, poi `Distinta articoli A21_1.xlsx`.
 La numerazione prosegue dall'ultima versione presente anche se usa il vecchio nome.
 
-Nei report delle modifiche, il primo foglio si chiama `0`. Ogni confronto con differenze aggiunge un foglio numerato in sequenza (`1`, `2`, `3`).
+Nei report delle modifiche, il foglio `0` rimane il foglio di base. Il foglio `1` contiene le differenze tra gli storici `_0` e `_1`, il foglio `2` quelle tra `_1` e `_2`, e così via.

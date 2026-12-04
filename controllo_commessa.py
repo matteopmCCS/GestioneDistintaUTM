@@ -19,6 +19,7 @@ def controllo_commessa(workbook_path, *, template_path=REPORT_TEMPLATE_PATH):
 
     fname_1 = Path("COMPOSIZIONE_DISTINTE") / f"{composition_stem(nome_commessa)}.xlsx"
     if fname != "vuoto":
+        version = next_history_version(fname)
         nuova_commessa = get_structure_from_xlsx(fname_1)
         print("nuova commessa: ", len(nuova_commessa))
 
@@ -300,8 +301,8 @@ def controllo_commessa(workbook_path, *, template_path=REPORT_TEMPLATE_PATH):
                     RIGA_INIZIALE = RIGA_INIZIALE +1
                     #print("cambia colore di tutte le celle in rosso")
             flag_trovato = 0
-        if save_change_report(wb, wb_sheet, fname_3):
-            save_history_version(storico, workbook_path, fname_1)
+        if save_change_report(wb, wb_sheet, fname_3, version):
+            save_history_version(storico, workbook_path, fname_1, version=version)
         print("completato!")
 
         #wb.create_sheet(str(int(last_sheet_name)+1))
