@@ -25,7 +25,7 @@ VERSIONED_XLSX = re.compile(r"^(?P<base>.+)_(?P<version>\d+)\.xlsx$", re.IGNOREC
 _DIGITS = re.compile(r"\D+")
 EXCEL_DIGIT_WIDTH = 7  # Pixel per cifre del font standard Calibri 11 (96 dpi).
 TEMPLATE_PATH = Path(
-    r"Y:\Commesse\Z_TEMPLATE_AUTOGENERAZIONE_DISTINTA\Modello_Distinta_Posizioni_UTM.xlsx"
+    r"Y:\Progettazione Meccanica\EPLAN P8\Progetti\CCS\Modello_Distinta_Posizioni_UTM.xlsx"
 )
 
 
