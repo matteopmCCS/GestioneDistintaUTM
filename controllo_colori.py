@@ -6,7 +6,7 @@ from pathlib import Path
 from openpyxl import load_workbook
 from openpyxl.styles import PatternFill
 
-from utility import save_workbook_atomic
+from utility import DESIGNATION_INDEX, EXPECTED_COLUMNS, save_workbook_atomic
 
 
 RED = {"00FF0000", "FFFF0000"}
@@ -25,11 +25,15 @@ def apply_colors(sheet):
             elif color.rgb in GREEN:
                 fills[index] = "green"
 
+    columns = range(1, sheet.max_column + 1)
+    if sheet.max_column >= EXPECTED_COLUMNS and str(sheet.cell(3, EXPECTED_COLUMNS).value).casefold() == "kit":
+        columns = (*range(1, DESIGNATION_INDEX + 1), EXPECTED_COLUMNS)
+
     cells = sheet._cells
     colored = sorted(
         ((cell.row, cell.column), cell, fills[cell._style.fillId])
         for cell in cells.values()
-        if cell._style is not None and cell._style.fillId in fills
+        if cell.column in columns and cell._style is not None and cell._style.fillId in fills
     )
 
     last_color_by_row = {}
@@ -41,13 +45,12 @@ def apply_colors(sheet):
         candidates[value].append(cell)
 
     green_codes, red_codes = set(), []
-    column_count = sheet.max_column
     for row, color in last_color_by_row.items():
         nonempty = sum(
             cell is not None and cell.value not in (None, "")
-            for cell in (cells.get((row, col)) for col in range(1, column_count + 1))
+            for cell in (cells.get((row, col)) for col in columns)
         )
-        if column_count - nonempty >= 12:
+        if len(columns) - nonempty >= 12:
             continue
         article = cells.get((row, 5))
         code = article.value if article is not None and article.value != "" else None

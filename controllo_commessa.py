@@ -1,5 +1,5 @@
 from utility import *
-from report_modifiche import open_change_report, save_change_report
+from report_modifiche import open_change_report, save_change_report, write_change_row
 from template_paths import REPORT_TEMPLATE_PATH
 from workbook_name import composition_stem
 from pathlib import Path
@@ -51,24 +51,16 @@ def controllo_commessa(workbook_path, *, template_path=REPORT_TEMPLATE_PATH):
 
         for row_nc in nuova_commessa:
             flag_trovato = 0
-            if row_nc[15] == '':
+            if row_nc[KIT_INDEX] == '':
                 for row_vc in old_rows_by_key.get(tuple(row_nc[:5]), ()):
-                    if row_vc[15] == '':
+                    if row_vc[KIT_INDEX] == '':
                         #modifica sulla quantità/lunghezza or kit
                         if ((row_nc[0] == row_vc[0]) and (row_nc[1] == row_vc[1]) and (row_nc[2] == row_vc[2])
                                 and (row_nc[3] == row_vc[3]) and (row_nc[4] == row_vc[4]) and
                                 ((row_nc[9] != row_vc[9]) or (row_nc[10] != row_vc[10]) or (row_nc[12] != row_vc[12]))):
 
                             #copia la riga nel file delle modifiche
-                            wb_sheet.cell(row=RIGA_INIZIALE, column=1).value = row_nc[0]
-                            wb_sheet.cell(row=RIGA_INIZIALE, column=2).value = row_nc[1]
-                            wb_sheet.cell(row=RIGA_INIZIALE, column=3).value = row_nc[2]
-                            wb_sheet.cell(row=RIGA_INIZIALE, column=4).value = row_nc[3]
-                            wb_sheet.cell(row=RIGA_INIZIALE, column=5).value = row_nc[4]
-                            wb_sheet.cell(row=RIGA_INIZIALE, column=6).value = row_nc[5]
-                            wb_sheet.cell(row=RIGA_INIZIALE, column=7).value = row_nc[6]
-                            wb_sheet.cell(row=RIGA_INIZIALE, column=8).value = row_nc[7]
-                            wb_sheet.cell(row=RIGA_INIZIALE, column=9).value = row_nc[8]
+                            write_change_row(wb_sheet, RIGA_INIZIALE, row_nc)
 
                             if row_nc[9] != "" and row_vc[9] != "":
                                 wb_sheet.cell(row=RIGA_INIZIALE, column=10).value = row_nc[9] + " (" + row_vc[9] + ")"
@@ -96,11 +88,6 @@ def controllo_commessa(workbook_path, *, template_path=REPORT_TEMPLATE_PATH):
                             if row_nc[10] == "" and row_vc[10] == "":
                                 wb_sheet.cell(row=RIGA_INIZIALE, column=11).value = ""
 
-                            wb_sheet.cell(row=RIGA_INIZIALE, column=12).value = row_nc[11]
-                            wb_sheet.cell(row=RIGA_INIZIALE, column=13).value = row_nc[12]
-                            wb_sheet.cell(row=RIGA_INIZIALE, column=14).value = row_nc[13]
-                            wb_sheet.cell(row=RIGA_INIZIALE, column=15).value = row_nc[14]
-                            wb_sheet.cell(row=RIGA_INIZIALE, column=16).value = row_nc[15]
 
 
                             #controlla quantità e lunghezza, se diverso scrivi e colora
@@ -175,58 +162,7 @@ def controllo_commessa(workbook_path, *, template_path=REPORT_TEMPLATE_PATH):
 
                 if not(flag_trovato):
                     # se arrivi qui non hai trovato una corrispondenza allora scrivi la riga e colora verde
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=1).value = row_nc[0]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=2).value = row_nc[1]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=3).value = row_nc[2]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=4).value = row_nc[3]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=5).value = row_nc[4]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=6).value = row_nc[5]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=7).value = row_nc[6]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=8).value = row_nc[7]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=9).value = row_nc[8]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=10).value = row_nc[9]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=11).value = row_nc[10]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=12).value = row_nc[11]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=13).value = row_nc[12]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=14).value = row_nc[13]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=15).value = row_nc[14]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=16).value = row_nc[15]
-
-
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=1).fill = green_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=2).fill = green_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=3).fill = green_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=4).fill = green_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=5).fill = green_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=6).fill = green_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=7).fill = green_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=8).fill = green_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=9).fill = green_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=10).fill = green_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=11).fill = green_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=12).fill = green_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=13).fill = green_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=14).fill = green_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=15).fill = green_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=16).fill = green_background
-
-
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=1).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=2).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=3).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=4).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=5).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=6).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=7).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=8).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=9).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=10).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=11).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=12).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=13).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=14).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=15).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=16).font = black_font
+                    write_change_row(wb_sheet, RIGA_INIZIALE, row_nc, fill=green_background, font=black_font)
 
 
                     RIGA_INIZIALE = RIGA_INIZIALE + 1
@@ -235,9 +171,9 @@ def controllo_commessa(workbook_path, *, template_path=REPORT_TEMPLATE_PATH):
         flag_trovato = 0
         removed = []
         for row_vc in vecchia_commessa:
-            if row_vc[15] == '': #non considero i kit
+            if row_vc[KIT_INDEX] == '': #non considero i kit
                 for row_nc in new_rows_by_key.get(tuple(row_vc[:5]), ()):
-                    if row_nc[15] == '':  #non considero i kit
+                    if row_nc[KIT_INDEX] == '':  #non considero i kit
                         if ((row_nc[0] == row_vc[0]) and (row_nc[1] == row_vc[1]) and (row_nc[2] == row_vc[2]) and
                                 (row_nc[3] == row_vc[3]) and (row_nc[4] == row_vc[4])):
                             flag_trovato = 1
@@ -246,56 +182,7 @@ def controllo_commessa(workbook_path, *, template_path=REPORT_TEMPLATE_PATH):
                 if not(flag_trovato):
                     removed.append(row_vc)
                     # se arrivi qui non hai trovato una corrispondenza allora scrivi la riga e colora rosso
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=1).value = row_vc[0]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=2).value = row_vc[1]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=3).value = row_vc[2]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=4).value = row_vc[3]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=5).value = row_vc[4]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=6).value = row_vc[5]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=7).value = row_vc[6]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=8).value = row_vc[7]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=9).value = row_vc[8]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=10).value = row_vc[9]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=11).value = row_vc[10]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=12).value = row_vc[11]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=13).value = row_vc[12]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=14).value = row_vc[13]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=15).value = row_vc[14]
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=16).value = row_vc[15]
-
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=1).fill = red_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=2).fill = red_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=3).fill = red_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=4).fill = red_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=5).fill = red_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=6).fill = red_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=7).fill = red_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=8).fill = red_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=9).fill = red_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=10).fill = red_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=11).fill = red_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=12).fill = red_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=13).fill = red_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=14).fill = red_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=15).fill = red_background
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=16).fill = red_background
-
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=1).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=2).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=3).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=4).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=5).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=6).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=7).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=8).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=9).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=10).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=11).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=12).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=13).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=14).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=15).font = black_font
-                    wb_sheet.cell(row=RIGA_INIZIALE, column=16).font = black_font
+                    write_change_row(wb_sheet, RIGA_INIZIALE, row_vc, fill=red_background, font=black_font)
 
 
                     RIGA_INIZIALE = RIGA_INIZIALE +1

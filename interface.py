@@ -39,7 +39,8 @@ def _application_folder():
 def launch(run_pipeline):
     events = queue.Queue()
     root = tk.Tk()
-    root.title("Generatore Distinte")
+    title = "Generatore distinta UTM"
+    root.title(title)
     root.geometry("820x640")
     root.minsize(680, 510)
 
@@ -56,7 +57,7 @@ def launch(run_pipeline):
 
     container = ttk.Frame(root, padding=16)
     container.pack(fill="both", expand=True)
-    ttk.Label(container, text="Generatore Distinte", font=("Segoe UI", 18, "bold")).pack(anchor="w")
+    ttk.Label(container, text=title, font=("Segoe UI", 18, "bold")).pack(anchor="w")
     ttk.Label(
         container,
         text="Scegli il file Excel. I file generati verranno salvati nella stessa cartella.",
