@@ -2,7 +2,6 @@
 
 from contextlib import contextmanager
 from datetime import datetime
-from pathlib import Path
 
 
 def processing_log_path(directory):
@@ -14,25 +13,16 @@ def processing_log_path(directory):
 
 
 @contextmanager
-def history_log(workbook_path, previous, destination, details):
-    if previous == "vuoto":
+def history_log(workbook_path, previous_version, version, details):
+    if not details:
         yield
         return
-    directory = workbook_path.parent
-    log_path = directory / "LogModifiche.log"
+    log_path = workbook_path.parent / "LogModifiche.log"
     with log_path.open("a", encoding="utf-8") as log:
         yield
-        timestamp = datetime.now().astimezone().isoformat(timespec="seconds")
-        # I chiamanti possono passare percorsi relativi alla cartella di lavoro.
-        location = Path(destination).absolute()
-        if location.is_relative_to(directory):
-            location = location.relative_to(directory)
+        timestamp = datetime.now().astimezone().isoformat(sep=" ", timespec="seconds")
         lines = [
-            f"\n--- {timestamp} ---",
-            f"Distinta: {workbook_path.name}",
-            f"Cartella storico: {location.parent}",
-            f"Versione precedente: {previous}",
-            f"Versione salvata: {location.name}",
+            f"\n--- {timestamp} | Versioni _{previous_version} → _{version} ---",
             *details,
         ]
         log.write("\n".join(lines) + "\n")
