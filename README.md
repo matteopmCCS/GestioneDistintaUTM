@@ -25,7 +25,7 @@ Una cartella con una sola distinta compatibile può essere indicata anche dirett
 
 Il file `LogElaborazione.log`, accanto alla distinta selezionata, registra l'orario di avvio, le fasi, i messaggi, l'esito, gli eventuali errori e la durata. Ogni elaborazione aggiunge una sezione in coda allo stesso file. Al primo avvio, se presente, il vecchio `Elaborazione_distinta.log` viene rinominato.
 
-`LogModifiche.log` viene creato al primo confronto con modifiche da registrare. Ogni blocco riporta data, ora e numeri delle due versioni dello storico completo. Ogni campo modificato ha una riga con macchina o kit, SEF, colonna e valori prima e dopo. Le aggiunte e le rimozioni riportano solo i riferimenti per identificare la riga. I confronti senza modifiche e la prima archiviazione non aggiungono voci.
+`LogModifiche.log` viene creato al primo confronto con modifiche da registrare. Ogni blocco riporta data, ora e numeri delle due versioni dello storico completo. I campi modificati sulla stessa riga compaiono uno di seguito all'altro, con macchina o kit, riferimento dell'articolo, colonna e valori prima e dopo. Se cambia il SEF, codice articolo, funzione, luogo e kit permettono di abbinare la riga quando la corrispondenza è univoca. Le aggiunte e le rimozioni riportano solo i riferimenti per identificare la riga. I confronti senza modifiche e la prima archiviazione non aggiungono voci.
 
 In **Cartella modelli Excel**, usare **Cambia cartella…** per scegliere una cartella con i due modelli. Il programma ripropone all'avvio l'ultima distinta valida e l'ultima cartella dei modelli selezionate. Al primo avvio viene proposto il percorso aziendale dei modelli. Le preferenze di Windows sono salvate in `%LOCALAPPDATA%\GeneratoreDistinta_UTM\percorsi.json`.
 
