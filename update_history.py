@@ -42,31 +42,29 @@ def _kit_column(headers):
     return next((index for index, value in headers.items() if str(value).strip().casefold() == "kit"), None)
 
 
+def _match_unique_rows(removed, added, old_columns, new_columns):
+    old_groups = _column_groups(removed, old_columns)
+    new_groups = _column_groups(added, new_columns)
+    for key, old_rows in old_groups.items():
+        new_rows = new_groups.get(key)
+        if key[0] is not None and new_rows and sum(old_rows.values()) == sum(new_rows.values()) == 1:
+            old, new = next(iter(old_rows)), next(iter(new_rows))
+            del removed[old], added[new]
+            yield old, new, 1
+
+
 def _row_differences(removed, added, old_kit_column, kit_column):
-    # Un SEF può comparire in più posizioni. Prima abbina per posizione e kit,
-    # poi per SEF se rimane un solo candidato per parte.
-    old_sefs = _column_groups(removed, (1,))
-    new_sefs = _column_groups(added, (1,))
-    for key in dict.fromkeys((*old_sefs, *new_sefs)):
-        old_rows, new_rows = old_sefs[key], new_sefs[key]
-        if key != (None,):
-            old_positions = _column_groups(old_rows, (*range(5), old_kit_column))
-            new_positions = _column_groups(new_rows, (*range(5), kit_column))
-            for position, old_matches in old_positions.items():
-                new_matches = new_positions.get(position)
-                if new_matches is None:
-                    continue
-                if sum(old_matches.values()) == sum(new_matches.values()) == 1:
-                    old, new = next(iter(old_matches)), next(iter(new_matches))
-                    del old_rows[old], new_rows[new]
-                    yield old, new, 1
-            if sum(old_rows.values()) == sum(new_rows.values()) == 1:
-                yield next(iter(old_rows)), next(iter(new_rows)), 1
-                continue
-        for row, count in old_rows.items():
-            yield row, None, count
-        for row, count in new_rows.items():
-            yield None, row, count
+    # La posizione e il kit distinguono le occorrenze dello stesso SEF.
+    position = (1, 0, 2, 3, 4)
+    yield from _match_unique_rows(removed, added, (*position, old_kit_column), (*position, kit_column))
+    yield from _match_unique_rows(removed, added, (1,), (1,))
+    # Per un SEF cambiato occorre una corrispondenza univoca di articolo e posizione.
+    article = (4, 2, 3)
+    yield from _match_unique_rows(removed, added, (*article, old_kit_column), (*article, kit_column))
+    for row, count in removed.items():
+        yield row, None, count
+    for row, count in added.items():
+        yield None, row, count
 
 
 def _change_details(previous, current):
@@ -86,7 +84,10 @@ def _change_details(previous, current):
         old_scope, new_scope = _scope(old.get(old_kit_column)), _scope(new.get(kit_column))
         if old_row is not None and new_row is not None:
             scope = old_scope if old_scope == new_scope else f"{old_scope} → {new_scope}"
-            reference = f"{scope} | SEF {_value(new.get(1))}"
+            if old.get(1) == new.get(1):
+                reference = f"{scope} | SEF {_value(new.get(1))}"
+            else:
+                reference = f"{scope} | Articolo {_value(new.get(4))}"
             for index in sorted(old.keys() | new.keys()):
                 if old.get(index) != new.get(index):
                     label = _field_label(index, headers if index in headers else old_headers)
