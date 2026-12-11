@@ -7,6 +7,7 @@ from zipfile import ZipFile
 
 from esportazione_distinte import (
     FILE_TUBAZIONI,
+    FILE_TUBAZIONI_CSV,
     genera_file_per_luogo,
     genera_file_speciali,
     leggi_distinta_sorgente,
@@ -71,7 +72,7 @@ def auto_generazione_distinta(workbook_path, *, template_path=TEMPLATE_PATH):
     commessa = rows[0][5].split("_")[0]
     data_creazione = rows[1][5]
     file_speciali = (
-        FILE_TUBAZIONI, Path(FILE_TUBAZIONI).with_suffix(".pdf").name,
+        FILE_TUBAZIONI, Path(FILE_TUBAZIONI).with_suffix(".pdf").name, FILE_TUBAZIONI_CSV,
     )
 
     for directory in (Path("COMPOSIZIONE_DISTINTE"), Path("NAVISION")):
@@ -84,7 +85,6 @@ def auto_generazione_distinta(workbook_path, *, template_path=TEMPLATE_PATH):
                 archive = directory / "OLD"
                 archive.mkdir(exist_ok=True)
                 shutil.move(file, archive / file.name)
-    Path("STORICO_DISTINTE").mkdir(exist_ok=True)
 
     removeKit(workbook_path, template_path=template_path)
     header, source_rows = leggi_distinta_sorgente(workbook_path)
