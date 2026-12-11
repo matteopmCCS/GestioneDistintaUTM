@@ -10,6 +10,7 @@ from functools import partial
 from time import perf_counter
 import traceback
 
+from log_distinta import processing_log_path
 from template_paths import REPORT_TEMPLATE_PATH, TEMPLATE_DIRECTORY, TEMPLATE_PATH
 from workbook_name import resolve_workbook
 
@@ -37,7 +38,7 @@ def run_pipeline(selection=None, on_stage=None, *, template_directory=TEMPLATE_D
     template_directory = Path(os.path.abspath(os.path.expanduser(template_directory)))
     template_path = template_directory / TEMPLATE_PATH.name
     report_template_path = template_directory / REPORT_TEMPLATE_PATH.name
-    log_path = workbook_path.parent / "Elaborazione_distinta.log"
+    log_path = processing_log_path(workbook_path.parent)
     started_at = perf_counter()
     with log_path.open("a", encoding="utf-8", buffering=1) as log:
         log.write(f"\n--- Elaborazione ---\nAvvio: {datetime.now().astimezone().isoformat(timespec='seconds')}\n")
