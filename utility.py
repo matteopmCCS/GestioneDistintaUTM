@@ -20,6 +20,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.utils.units import pixels_to_EMU
 from PIL import ImageFont
 
+from log_distinta import history_log
 from template_paths import TEMPLATE_PATH
 from workbook_name import WORKBOOK_STEM, composition_stem
 
@@ -318,16 +319,18 @@ def history_directory(parent, name):
     return directory
 
 
-def save_history_version(directory, workbook_path, content_path, *, version=None):
+def save_history_version(directory, workbook_path, content_path, *, version=None, details=()):
     """Archivia la distinta a partire dalla versione 0 e incrementa l'ultima versione."""
     directory = Path(directory)
+    previous = get_last_file_version(directory)
     if version is None:
-        version = next_history_version(get_last_file_version(directory))
-    workbook_path = Path(workbook_path)
+        version = next_history_version(previous)
+    workbook_path = Path(workbook_path).absolute()
     destination = directory / f"{workbook_path.stem}_{version}{workbook_path.suffix}"
-    with temporary_output(destination) as temporary:
-        shutil.copyfile(content_path, temporary)
-        publish_output(temporary, destination, replace=False)
+    with history_log(workbook_path, previous, destination, details):
+        with temporary_output(destination) as temporary:
+            shutil.copyfile(content_path, temporary)
+            publish_output(temporary, destination, replace=False)
     return destination
 
 
