@@ -15,6 +15,9 @@ def processing_log_path(directory):
 
 @contextmanager
 def history_log(workbook_path, previous, destination, details):
+    if previous == "vuoto":
+        yield
+        return
     directory = workbook_path.parent
     log_path = directory / "LogModifiche.log"
     with log_path.open("a", encoding="utf-8") as log:
@@ -28,7 +31,7 @@ def history_log(workbook_path, previous, destination, details):
             f"\n--- {timestamp} ---",
             f"Distinta: {workbook_path.name}",
             f"Cartella storico: {location.parent}",
-            f"Versione precedente: {previous if previous != 'vuoto' else 'prima archiviazione'}",
+            f"Versione precedente: {previous}",
             f"Versione salvata: {location.name}",
             *details,
         ]
