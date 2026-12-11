@@ -6,10 +6,12 @@ import shutil
 import os
 import tempfile
 from copy import deepcopy
+from contextlib import contextmanager
 from functools import lru_cache
 from io import BytesIO
 from itertools import chain, islice
 from math import ceil
+from time import sleep
 
 from openpyxl import load_workbook
 from openpyxl.drawing.spreadsheet_drawing import OneCellAnchor, TwoCellAnchor
@@ -28,6 +30,10 @@ KIT_INDEX = EXPECTED_COLUMNS - 1
 VERSIONED_XLSX = re.compile(r"^(?P<base>.+)_(?P<version>\d+)\.xlsx$", re.IGNORECASE)
 _DIGITS = re.compile(r"\D+")
 EXCEL_DIGIT_WIDTH = 7  # Pixel per cifre del font standard Calibri 11 (96 dpi).
+_WINDOWS_FILE_LOCK_ERRORS = {32, 33}
+_REPLACE_RETRY_DELAYS = (0.25, 0.5, 1, 2, 3, 3)
+MACHINE_HISTORY = "STORICO_DISTINTE_MACCHINA"
+KIT_HISTORY = "STORICO_DISTINTE_KIT"
 
 
 def get_structure_from_xlsx(fname, *, source=False):
@@ -216,23 +222,49 @@ def _fit_column_widths(sheet):
             sheet.column_dimensions[get_column_letter(index)].width = min(width, 255)
 
 
+@contextmanager
+def temporary_output(path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(prefix=f"{path.stem}.", suffix=".tmp", dir=path.parent, delete=False) as handle:
+        temporary = Path(handle.name)
+    try:
+        yield temporary
+    finally:
+        try:
+            temporary.unlink(missing_ok=True)
+        except OSError as error:
+            print(f"Impossibile rimuovere il file temporaneo {temporary}: {error}", flush=True)
+
+
+def publish_output(temporary, path, *, replace=True):
+    if replace:
+        move = os.replace
+    else:
+        # Con versioni di storico già presenti, la pubblicazione deve fallire.
+        move = os.rename if os.name == "nt" else os.link
+    for attempt, delay in enumerate((*_REPLACE_RETRY_DELAYS, None), start=1):
+        try:
+            move(temporary, path)
+            return
+        except OSError as error:
+            if getattr(error, "winerror", None) not in _WINDOWS_FILE_LOCK_ERRORS:
+                raise
+            if delay is None:
+                print(f"Salvataggio interrotto: {path} è ancora bloccato dopo i tentativi automatici.", flush=True)
+                raise
+            print(f"Salvataggio in attesa per {path} (WinError {error.winerror}). "
+                  f"Nuovo tentativo tra {delay:g} s ({attempt}/{len(_REPLACE_RETRY_DELAYS)}).", flush=True)
+            sleep(delay)
+
+
 def save_workbook_atomic(workbook, destination):
     """Salva prima un XLSX temporaneo e pubblica il file solo se completo."""
     path = Path(destination)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    handle = tempfile.NamedTemporaryFile(
-        prefix=f"{path.stem}.", suffix=path.suffix, dir=path.parent, delete=False
-    )
-    temporary = Path(handle.name)
-    handle.close()
-    try:
+    with temporary_output(path) as temporary:
         for sheet in workbook.worksheets:
             _fit_column_widths(sheet)
         workbook.save(temporary)
-        os.replace(temporary, path)
-    finally:
-        if temporary.exists():
-            temporary.unlink()
+        publish_output(temporary, path)
 
 
 def copy_worksheet_with_images(sheet):
@@ -277,6 +309,15 @@ def next_history_version(latest):
     return int(match.group("version")) + 1 if match else 0
 
 
+def history_directory(parent, name):
+    """Adotta il nuovo nome conservando le versioni già presenti."""
+    directory = parent / name
+    legacy = parent / "STORICO_DISTINTE"
+    if legacy.is_dir() and not directory.exists():
+        legacy.rename(directory)
+    return directory
+
+
 def save_history_version(directory, workbook_path, content_path, *, version=None):
     """Archivia la distinta a partire dalla versione 0 e incrementa l'ultima versione."""
     directory = Path(directory)
@@ -284,8 +325,9 @@ def save_history_version(directory, workbook_path, content_path, *, version=None
         version = next_history_version(get_last_file_version(directory))
     workbook_path = Path(workbook_path)
     destination = directory / f"{workbook_path.stem}_{version}{workbook_path.suffix}"
-    directory.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(content_path, destination)
+    with temporary_output(destination) as temporary:
+        shutil.copyfile(content_path, temporary)
+        publish_output(temporary, destination, replace=False)
     return destination
 
 

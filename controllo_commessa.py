@@ -7,7 +7,7 @@ from openpyxl.styles import Font, PatternFill
 
 def controllo_commessa(workbook_path, *, template_path=REPORT_TEMPLATE_PATH):
     print("\nControllo modifiche distinta in corso...", end="")
-    storico = Path("STORICO_DISTINTE")
+    storico = history_directory(Path("."), MACHINE_HISTORY)
     fname = get_last_file_version(storico)
 
 
@@ -197,6 +197,6 @@ def controllo_commessa(workbook_path, *, template_path=REPORT_TEMPLATE_PATH):
         #print(last_sheet)
     else:
         save_history_version(storico, workbook_path, fname_1)
-        print("Non sono presenti file nella cartella STORICO_DISTINTE")
+        print(f"Non sono presenti file nella cartella {storico}")
 
 

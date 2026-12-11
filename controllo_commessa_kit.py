@@ -21,7 +21,7 @@ def controllo_commessa_kit(workbook_path, *, template_path=REPORT_TEMPLATE_PATH)
 
         print("Controllo modifiche kit " + kit+" in corso...",end="")
         directory = Path(kit)
-        storico = directory / "STORICO_DISTINTE"
+        storico = history_directory(directory, KIT_HISTORY)
         riepilogo = directory / f"{WORKBOOK_STEM}_{kit}.xlsx"
         fname = get_last_file_version(storico)
 
@@ -209,7 +209,7 @@ def controllo_commessa_kit(workbook_path, *, template_path=REPORT_TEMPLATE_PATH)
             # print(last_sheet)
         else:
             save_history_version(storico, workbook_path, riepilogo)
-            print("Non sono presenti file nella cartella STORICO_DISTINTE")
+            print(f"Non sono presenti file nella cartella {storico}")
 
 
 

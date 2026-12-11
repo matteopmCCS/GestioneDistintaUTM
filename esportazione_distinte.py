@@ -1,19 +1,19 @@
 """Esportazione XLSX, CSV e PDF delle distinte per luogo."""
 
 import csv
-import os
 import re
 from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation
 
 from create_pdf import create_pdf
 from template_paths import TEMPLATE_PATH
-from utility import load_template, read_source_workbook, save_workbook_atomic
+from utility import load_template, publish_output, read_source_workbook, save_workbook_atomic, temporary_output
 from workbook_name import composition_stem
 
 
 LUOGO_BASE = re.compile(r'M[^\s<>:"/\\|?*\x00-\x1f]*')
 FILE_TUBAZIONI = "tubazioni e raccorderia.xlsx"
+FILE_TUBAZIONI_CSV = "tubazioni e raccorderia.csv"
 
 
 def salva_distinta(rows, commessa, data_creazione, destination, *, intestazione=None, template_path=TEMPLATE_PATH):
@@ -87,19 +87,42 @@ def genera_file_speciali(header, rows, commessa, data_creazione, directory, *, t
                 destination.with_suffix(".pdf").unlink(missing_ok=True)
 
 
+def salva_csv_navision(destination, rows, intestazioni_csv):
+    if not rows:
+        destination.unlink(missing_ok=True)
+        return
+    with temporary_output(destination) as temporary:
+        with temporary.open("w", newline="") as stream:
+            writer = csv.writer(stream, delimiter=";")
+            writer.writerow([
+                "Pag", "Codice Articolo", "", "", "Descrizione",
+                *intestazioni_csv, "", "N Ordine",
+            ])
+            writer.writerows(
+                (row[0], row[4], "", "", row[5], "", row[13], "", row[7])
+                for row in rows
+            )
+        publish_output(temporary, destination)
+
+
 def genera_file_per_luogo(header, rows, commessa, data_creazione, directory, intestazioni_csv, *, template_path=TEMPLATE_PATH):
     righe_per_luogo = defaultdict(list)
+    tubazioni = []
     for row in rows:
+        tubo = is_tubazione(row[1])
+        if tubo:
+            tubazioni.append(row)
         luogo = str(row[3] or "").partition(".")[0]
         if LUOGO_BASE.fullmatch(luogo):
             luogo_rows = righe_per_luogo[luogo]
-            if not is_tubazione(row[1]):
+            if not tubo:
                 luogo_rows.append(row)
 
     composizione = directory / "COMPOSIZIONE_DISTINTE"
+    navision = directory / "NAVISION"
     for luogo, luogo_rows in righe_per_luogo.items():
         xlsx = composizione / f"{composition_stem(commessa)}_{luogo}.xlsx"
-        destination = directory / "NAVISION" / f"{commessa}_{luogo}.csv"
+        destination = navision / f"{commessa}_{luogo}.csv"
         if not luogo_rows:
             for output in (xlsx, xlsx.with_suffix(".pdf"), destination):
                 output.unlink(missing_ok=True)
@@ -109,18 +132,6 @@ def genera_file_per_luogo(header, rows, commessa, data_creazione, directory, int
         salva_distinta(luogo_rows, commessa, data_creazione, xlsx, intestazione=header, template_path=template_path)
         create_pdf(xlsx)
 
-        temporary = destination.with_suffix(".csv.tmp")
-        try:
-            with temporary.open("w", newline="") as stream:
-                writer = csv.writer(stream, delimiter=";")
-                writer.writerow([
-                    "Pag", "Codice Articolo", "", "", "Descrizione",
-                    *intestazioni_csv, "", "N Ordine",
-                ])
-                writer.writerows(
-                    (row[0], row[4], "", "", row[5], "", row[13], "", row[7])
-                    for row in luogo_rows
-                )
-            os.replace(temporary, destination)
-        finally:
-            temporary.unlink(missing_ok=True)
+        salva_csv_navision(destination, luogo_rows, intestazioni_csv)
+
+    salva_csv_navision(navision / FILE_TUBAZIONI_CSV, tubazioni, intestazioni_csv)

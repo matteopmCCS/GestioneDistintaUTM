@@ -65,6 +65,7 @@ def _process_workbook(workbook_path, on_stage, template_path, report_template_pa
     import auto_generazione_distinta_kit as agdk
     import controllo_commessa as cc
     import controllo_commessa_kit as cck
+    from update_history import update_history
 
     stages = (
         ("Aggiornamento formule Excel", partial(agd.preview, workbook_path)),
@@ -72,6 +73,7 @@ def _process_workbook(workbook_path, on_stage, template_path, report_template_pa
         ("Confronto storico e colori standard", partial(cc.controllo_commessa, workbook_path, template_path=report_template_path)),
         ("Generazione distinte kit", partial(agdk.auto_generazione_distinta_kit, workbook_path, template_path=template_path)),
         ("Confronto storico e colori kit", partial(cck.controllo_commessa_kit, workbook_path, template_path=report_template_path)),
+        ("Archiviazione distinta completa", partial(update_history, workbook_path)),
     )
     total = len(stages)
     previous_directory = os.getcwd()

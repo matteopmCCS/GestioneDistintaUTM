@@ -2,7 +2,7 @@
 
 Questa cartella è una copia modificata del progetto originale. Il file Excel di ingresso è incluso; l'originale e lo ZIP non sono stati modificati.
 
-L'avvio apre un'interfaccia grafica con la cartella di lavoro, cinque fasi, avanzamento, messaggi dettagliati e gli eventuali errori.
+L'avvio apre un'interfaccia grafica con la cartella di lavoro, sei fasi, avanzamento, messaggi dettagliati e gli eventuali errori.
 
 ## Requisiti aziendali
 
@@ -21,7 +21,7 @@ python main.py
 
 Avviare il programma e usare **Sfoglia…** per selezionare `Distinta articoli <macchina>.xlsx`. Il nome della macchina deve corrispondere al nome della cartella che contiene il file. Per esempio, selezionare `PU100/Distinta articoli PU100.xlsx`. Il file di esempio incluso nel progetto può essere usato come `A21/Distinta articoli A21.xlsx`.
 
-Una cartella con una sola distinta compatibile può essere indicata anche direttamente nel campo del percorso. `COMPOSIZIONE_DISTINTE`, `NAVISION`, `STORICO_DISTINTE` e le eventuali cartelle dei kit vengono create accanto al file Excel selezionato. Da console si può passare il percorso del file o della cartella a `python main.py --console`.
+Una cartella con una sola distinta compatibile può essere indicata anche direttamente nel campo del percorso. `COMPOSIZIONE_DISTINTE`, `NAVISION`, `STORICO_DISTINTE_MACCHINA`, `STORICO` e le eventuali cartelle dei kit vengono create accanto al file Excel selezionato. Da console si può passare il percorso del file o della cartella a `python main.py --console`.
 
 Il file `Elaborazione_distinta.log`, accanto alla distinta selezionata, registra l'orario di avvio, le fasi, i messaggi, l'esito, gli eventuali errori e la durata. Ogni elaborazione aggiunge una sezione in coda allo stesso file, conservando le registrazioni precedenti.
 
@@ -65,7 +65,9 @@ della distinta di ingresso, comprese Designazione 2 e Designazione 3.
 
 Le righe dalla 4 in poi con `RN` o `XM` in colonna B confluiscono in
 `COMPOSIZIONE_DISTINTE/tubazioni e raccorderia.xlsx` al posto degli export
-per luogo. `COMPOSIZIONE_DISTINTE/<commessa>_Distinta articoli_errori.xlsx`
+per luogo. Ogni cartella `NAVISION` della macchina o del kit contiene
+`tubazioni e raccorderia.csv` quando ci sono tubazioni per quella distinta.
+`COMPOSIZIONE_DISTINTE/<commessa>_Distinta articoli_errori.xlsx`
 raccoglie le righe con E o F vuota e quelle in cui A o B è vuota oppure
 B non inizia con il valore di A.
 Segnala anche le righe con una quantità diversa da 1, vuota o non numerica
@@ -79,9 +81,15 @@ I due file comprendono sia le righe standard sia quelle kit.
 
 ## Storico
 
-Le copie in `STORICO_DISTINTE`, anche per i kit, usano il nome del file di
-ingresso seguito dal numero di versione. Per `Distinta articoli A21.xlsx`,
+La cartella `STORICO_DISTINTE_MACCHINA` contiene le copie senza le righe kit.
+Ogni kit ha una cartella `STORICO_DISTINTE_KIT` per le proprie righe.
+`STORICO` contiene le copie complete del file d'ingresso, con le righe
+macchina e kit, e registra una nuova versione quando cambiano le intestazioni o i dati.
+Le copie usano il nome del file d'ingresso seguito dal numero di versione.
+Per `Distinta articoli A21.xlsx`,
 la prima copia è `Distinta articoli A21_0.xlsx`, poi `Distinta articoli A21_1.xlsx`.
 La numerazione prosegue dall'ultima versione presente anche se usa il vecchio nome.
+Al primo utilizzo, una cartella `STORICO_DISTINTE` esistente viene rinominata
+se la nuova cartella non esiste ancora.
 
 Nei report delle modifiche, il foglio `0` rimane il foglio di base. Il foglio `1` contiene le differenze tra gli storici `_0` e `_1`, il foglio `2` quelle tra `_1` e `_2`, e così via.

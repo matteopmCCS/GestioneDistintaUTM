@@ -24,7 +24,7 @@ def auto_generazione_distinta_kit(workbook_path, *, template_path=TEMPLATE_PATH)
     for kit, kit_rows in rows_by_kit.items():
         print(f"\nAnalisi kit: {kit}")
         directory = Path(kit)
-        for subdirectory in ("COMPOSIZIONE_DISTINTE", "NAVISION", "STORICO_DISTINTE"):
+        for subdirectory in ("COMPOSIZIONE_DISTINTE", "NAVISION"):
             (directory / subdirectory).mkdir(parents=True, exist_ok=True)
 
         riepilogo = directory / f"{WORKBOOK_STEM}_{kit}.xlsx"

@@ -81,7 +81,7 @@ def launch(run_pipeline):
     template_button.pack(side="left", padx=(8, 0))
 
     ttk.Label(container, textvariable=phase_var, font=("Segoe UI", 11, "bold")).pack(anchor="w")
-    progress = ttk.Progressbar(container, mode="determinate", maximum=5, value=0)
+    progress = ttk.Progressbar(container, mode="determinate", maximum=6, value=0)
     progress.pack(fill="x", pady=(7, 5))
     ttk.Label(container, textvariable=status_var).pack(anchor="w", pady=(0, 10))
     ttk.Label(container, textvariable=elapsed_var).pack(anchor="w", pady=(0, 8))
