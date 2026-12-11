@@ -3,7 +3,9 @@
 from pathlib import Path
 from shutil import copyfile
 
-from esportazione_distinte import genera_file_per_luogo, leggi_distinta_sorgente, salva_distinta
+from esportazione_distinte import (
+    genera_file_per_luogo, genera_file_tubazioni, leggi_distinta_sorgente, salva_distinta,
+)
 from template_paths import TEMPLATE_PATH
 from utility import WORKBOOK_STEM, get_kit_index, get_structure_from_xlsx
 from workbook_name import composition_stem
@@ -32,6 +34,10 @@ def auto_generazione_distinta_kit(workbook_path, *, template_path=TEMPLATE_PATH)
         copyfile(
             riepilogo,
             directory / "COMPOSIZIONE_DISTINTE" / f"{composition_stem(kit)}.xlsx",
+        )
+        genera_file_tubazioni(
+            header, kit_rows, kit, data_creazione, directory / "COMPOSIZIONE_DISTINTE",
+            template_path=template_path,
         )
         genera_file_per_luogo(header, kit_rows, kit, data_creazione, directory, ("Um", "Qtà"),
                              template_path=template_path)

@@ -56,13 +56,24 @@ def leggi_distinta_sorgente(source):
     return header, [row for row in rows if any(has_value(value) for value in row)]
 
 
+def genera_file_tubazioni(header, rows, commessa, data_creazione, directory, *, template_path=TEMPLATE_PATH):
+    tubazioni = [row for row in rows if row != header and is_tubazione(row[1])]
+    destination = directory / FILE_TUBAZIONI
+    if tubazioni:
+        salva_distinta(tubazioni, commessa, data_creazione, destination, intestazione=header, template_path=template_path)
+        create_pdf(destination)
+        print(f"  {FILE_TUBAZIONI}: {len(tubazioni)} righe", flush=True)
+    else:
+        destination.unlink(missing_ok=True)
+        destination.with_suffix(".pdf").unlink(missing_ok=True)
+
+
 def genera_file_speciali(header, rows, commessa, data_creazione, directory, *, template_path=TEMPLATE_PATH):
     q_counts = Counter(row[16] for row in rows if row != header and has_value(row[16]))
     dominant_value, dominant_count = max(q_counts.items(), key=lambda item: item[1], default=(None, 0))
     different_count = sum(q_counts.values()) - dominant_count
     segnala_q = different_count in (1, 2) and dominant_count > different_count
 
-    tubazioni = [row for row in rows if row != header and is_tubazione(row[1])]
     errori = [
         row for row in rows
         if row == header
@@ -73,18 +84,13 @@ def genera_file_speciali(header, rows, commessa, data_creazione, directory, *, t
         or str(row[14]).strip().upper() == "X"
         or (segnala_q and has_value(row[16]) and row[16] != dominant_value)
     ]
-    file_errori = f"{composition_stem(commessa)}_errori.xlsx"
-    for filename, records in ((FILE_TUBAZIONI, tubazioni), (file_errori, errori)):
-        destination = directory / filename
-        if records:
-            salva_distinta(records, commessa, data_creazione, destination, intestazione=header, template_path=template_path)
-            if filename == FILE_TUBAZIONI:
-                create_pdf(destination)
-            print(f"  {filename}: {len(records)} righe", flush=True)
-        else:
-            destination.unlink(missing_ok=True)
-            if filename == FILE_TUBAZIONI:
-                destination.with_suffix(".pdf").unlink(missing_ok=True)
+    genera_file_tubazioni(header, rows, commessa, data_creazione, directory, template_path=template_path)
+    destination = directory / f"{composition_stem(commessa)}_errori.xlsx"
+    if errori:
+        salva_distinta(errori, commessa, data_creazione, destination, intestazione=header, template_path=template_path)
+        print(f"  {destination.name}: {len(errori)} righe", flush=True)
+    else:
+        destination.unlink(missing_ok=True)
 
 
 def salva_csv_navision(destination, rows, intestazioni_csv):
