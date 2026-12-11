@@ -16,16 +16,57 @@ def _contents(workbook):
     return _record(header), tuple(fields for row in rows if (fields := _record(row)))
 
 
-def _group_by_sef(rows):
+def _column_groups(rows, columns):
     groups = defaultdict(Counter)
-    for row in rows:
-        groups[dict(row).get(1)][row] += 1
+    for row, count in rows.items():
+        fields = dict(row)
+        key = tuple(fields.get(index) for index in columns)
+        groups[key][row] = count
     return groups
 
 
 def _field_label(index, headers):
     column = get_column_letter(index + 1)
     return f"{column} ({headers[index]})" if index in headers else column
+
+
+def _value(value):
+    return "(vuoto)" if value is None else repr(value)
+
+
+def _scope(kit):
+    return "Macchina" if kit is None else f"Kit {_value(kit)}"
+
+
+def _kit_column(headers):
+    return next((index for index, value in headers.items() if str(value).strip().casefold() == "kit"), None)
+
+
+def _row_differences(removed, added, old_kit_column, kit_column):
+    # Un SEF può comparire in più posizioni. Prima abbina per posizione e kit,
+    # poi per SEF se rimane un solo candidato per parte.
+    old_sefs = _column_groups(removed, (1,))
+    new_sefs = _column_groups(added, (1,))
+    for key in dict.fromkeys((*old_sefs, *new_sefs)):
+        old_rows, new_rows = old_sefs[key], new_sefs[key]
+        if key != (None,):
+            old_positions = _column_groups(old_rows, (*range(5), old_kit_column))
+            new_positions = _column_groups(new_rows, (*range(5), kit_column))
+            for position, old_matches in old_positions.items():
+                new_matches = new_positions.get(position)
+                if new_matches is None:
+                    continue
+                if sum(old_matches.values()) == sum(new_matches.values()) == 1:
+                    old, new = next(iter(old_matches)), next(iter(new_matches))
+                    del old_rows[old], new_rows[new]
+                    yield old, new, 1
+            if sum(old_rows.values()) == sum(new_rows.values()) == 1:
+                yield next(iter(old_rows)), next(iter(new_rows)), 1
+                continue
+        for row, count in old_rows.items():
+            yield row, None, count
+        for row, count in new_rows.items():
+            yield None, row, count
 
 
 def _change_details(previous, current):
@@ -36,30 +77,29 @@ def _change_details(previous, current):
     for index in sorted(old_headers.keys() | headers.keys()):
         old, new = old_headers.get(index), headers.get(index)
         if old != new:
-            yield f"Intestazione {get_column_letter(index + 1)}: {old!r} -> {new!r}"
+            yield f"Intestazione {get_column_letter(index + 1)}: {_value(old)} → {_value(new)}"
 
-    old_groups, new_groups = _group_by_sef(previous_rows), _group_by_sef(current_rows)
-    row_changes = False
-    for sef in dict.fromkeys((*old_groups, *new_groups)):
-        old_rows, new_rows = old_groups[sef], new_groups[sef]
-        removed = old_rows - new_rows
-        added = new_rows - old_rows
-        if not (removed or added):
-            continue
-        row_changes = True
-        if sef is not None and sum(removed.values()) == sum(added.values()) == 1:
-            old, new = dict(next(iter(removed))), dict(next(iter(added)))
+    old_kit_column, kit_column = _kit_column(old_headers), _kit_column(headers)
+    removed, added = Counter(previous_rows), Counter(current_rows)
+    for old_row, new_row, count in _row_differences(removed - added, added - removed, old_kit_column, kit_column):
+        old, new = dict(old_row or ()), dict(new_row or ())
+        old_scope, new_scope = _scope(old.get(old_kit_column)), _scope(new.get(kit_column))
+        if old_row is not None and new_row is not None:
+            scope = old_scope if old_scope == new_scope else f"{old_scope} → {new_scope}"
+            reference = f"{scope} | SEF {_value(new.get(1))}"
             for index in sorted(old.keys() | new.keys()):
                 if old.get(index) != new.get(index):
-                    yield f"SEF {sef!r}, {_field_label(index, headers)}: {old.get(index)!r} -> {new.get(index)!r}"
+                    label = _field_label(index, headers if index in headers else old_headers)
+                    yield f"{reference} | {label}: {_value(old.get(index))} → {_value(new.get(index))}"
             continue
-        for action, rows, labels in (("Riga rimossa", removed, old_headers), ("Riga aggiunta", added, headers)):
-            for row, count in rows.items():
-                fields = ", ".join(f"{_field_label(index, labels)}={value!r}" for index, value in row)
-                yield f"{action} ({count}): {fields}"
-
-    if not row_changes and previous_rows != current_rows:
-        yield "Ordine delle righe modificato."
+        row, labels, scope, action = (
+            (old, old_headers, old_scope, "Riga rimossa") if old_row is not None
+            else (new, headers, new_scope, "Riga aggiunta")
+        )
+        identity = ", ".join(f"{labels.get(index) or _field_label(index, labels)} {_value(row[index])}"
+                             for index in range(1, 5) if index in row)
+        suffix = f" ({count})" if count > 1 else ""
+        yield f"{scope} | {action}{suffix}" + (f" | {identity}" if identity else "")
 
 
 def update_history(workbook_path=None):

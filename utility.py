@@ -323,11 +323,12 @@ def save_history_version(directory, workbook_path, content_path, *, version=None
     """Archivia la distinta a partire dalla versione 0 e incrementa l'ultima versione."""
     directory = Path(directory)
     previous = get_last_file_version(directory)
+    previous_version = next_history_version(previous) - 1
     if version is None:
-        version = next_history_version(previous)
+        version = previous_version + 1
     workbook_path = Path(workbook_path).absolute()
     destination = directory / f"{workbook_path.stem}_{version}{workbook_path.suffix}"
-    with history_log(workbook_path, previous, destination, details):
+    with history_log(workbook_path, previous_version, version, details if previous_version >= 0 else ()):
         with temporary_output(destination) as temporary:
             shutil.copyfile(content_path, temporary)
             publish_output(temporary, destination, replace=False)
