@@ -68,7 +68,7 @@ def genera_file_tubazioni(header, rows, commessa, data_creazione, directory, *, 
         destination.with_suffix(".pdf").unlink(missing_ok=True)
 
 
-def genera_file_speciali(header, rows, commessa, data_creazione, directory, *, template_path=TEMPLATE_PATH):
+def genera_file_errori(header, rows, commessa, data_creazione, directory, *, template_path=TEMPLATE_PATH):
     q_counts = Counter(row[16] for row in rows if row != header and has_value(row[16]))
     dominant_value, dominant_count = max(q_counts.items(), key=lambda item: item[1], default=(None, 0))
     different_count = sum(q_counts.values()) - dominant_count
@@ -84,7 +84,6 @@ def genera_file_speciali(header, rows, commessa, data_creazione, directory, *, t
         or str(row[14]).strip().upper() == "X"
         or (segnala_q and has_value(row[16]) and row[16] != dominant_value)
     ]
-    genera_file_tubazioni(header, rows, commessa, data_creazione, directory, template_path=template_path)
     destination = directory / f"{composition_stem(commessa)}_errori.xlsx"
     if errori:
         salva_distinta(errori, commessa, data_creazione, destination, intestazione=header, template_path=template_path)
