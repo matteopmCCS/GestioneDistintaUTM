@@ -16,10 +16,10 @@ def _timestamp():
     return datetime.now().astimezone().isoformat(sep=" ", timespec="seconds")
 
 
-def log_no_changes(workbook_path):
+def log_history_message(workbook_path, message):
     log_path = workbook_path.parent / "LogModifiche.log"
     with log_path.open("a", encoding="utf-8") as log:
-        log.write(f"\n--- {_timestamp()} ---\nNessuna modifica rilevata\n")
+        log.write(f"\n--- {_timestamp()} ---\n{message}\n")
 
 
 @contextmanager
