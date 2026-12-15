@@ -4,6 +4,7 @@ from pathlib import Path
 
 from openpyxl.utils import get_column_letter
 
+from log_distinta import log_no_changes
 from utility import get_last_file_version, next_history_version, read_source_workbook, save_history_version
 from workbook_name import resolve_workbook
 
@@ -139,9 +140,12 @@ def update_history(workbook_path=None):
         previous = _contents(directory / latest)
         # I numeri di riga servono come riferimenti e non cambiano il contenuto.
         if previous[:2] == current[:2]:
+            log_no_changes(workbook)
             print("Distinta completa invariata.")
             return
         details = tuple(_change_details(previous, current))
     version = next_history_version(latest)
     saved = save_history_version(directory, workbook, workbook, version=version, details=details)
+    if latest != "vuoto" and not details:
+        log_no_changes(workbook)
     print(f"Distinta completa archiviata: {saved}")

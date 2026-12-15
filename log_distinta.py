@@ -12,6 +12,16 @@ def processing_log_path(directory):
     return log
 
 
+def _timestamp():
+    return datetime.now().astimezone().isoformat(sep=" ", timespec="seconds")
+
+
+def log_no_changes(workbook_path):
+    log_path = workbook_path.parent / "LogModifiche.log"
+    with log_path.open("a", encoding="utf-8") as log:
+        log.write(f"{_timestamp()} | Nessuna modifica rilevata.\n")
+
+
 @contextmanager
 def history_log(workbook_path, previous_version, version, details):
     if not details:
@@ -20,9 +30,8 @@ def history_log(workbook_path, previous_version, version, details):
     log_path = workbook_path.parent / "LogModifiche.log"
     with log_path.open("a", encoding="utf-8") as log:
         yield
-        timestamp = datetime.now().astimezone().isoformat(sep=" ", timespec="seconds")
         lines = [
-            f"\n--- {timestamp} | Versioni _{previous_version} → _{version} ---",
+            f"\n--- {_timestamp()} | Versioni _{previous_version} → _{version} ---",
             *details,
         ]
         log.write("\n".join(lines) + "\n")
