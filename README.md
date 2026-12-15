@@ -65,10 +65,11 @@ In `COMPOSIZIONE_DISTINTE`, un file per luogo ha un nome come
 Gli XLSX e i PDF per luogo e delle tubazioni riportano tutte le colonne
 della distinta di ingresso, comprese Designazione 2 e Designazione 3.
 
-Le righe dalla 4 in poi con `RN` o `XM` in colonna B confluiscono in
-`COMPOSIZIONE_DISTINTE/tubazioni e raccorderia.xlsx` al posto degli export
-per luogo. Ogni cartella `NAVISION` della macchina o del kit contiene
-`tubazioni e raccorderia.csv` quando ci sono tubazioni per quella distinta.
+Le righe dalla 4 in poi con `RN` o `XM` in colonna B confluiscono nei file
+`tubazioni e raccorderia` al posto degli export per luogo. Con la colonna Kit
+vuota, confluiscono nei file della macchina. Con la colonna Kit compilata,
+confluiscono nei file del kit corrispondente. Ogni gruppo genera XLSX e PDF
+in `COMPOSIZIONE_DISTINTE` e CSV in `NAVISION` quando contiene tubazioni.
 `COMPOSIZIONE_DISTINTE/<commessa>_Distinta articoli_errori.xlsx`
 raccoglie le righe con E o F vuota e quelle in cui A o B è vuota oppure
 B non inizia con il valore di A.
@@ -79,7 +80,7 @@ Raccoglie le ripetizioni dell'intestazione della riga 3, che vengono
 escluse dalle distinte e dal controllo della colonna Q.
 Se una o due celle Q differiscono dalla maggioranza delle celle Q
 compilate, il controllo segnala solo le righe con quei valori discordanti.
-I due file comprendono sia le righe standard sia quelle kit.
+Il file errori comprende sia le righe macchina sia quelle dei kit.
 
 ## Storico
 

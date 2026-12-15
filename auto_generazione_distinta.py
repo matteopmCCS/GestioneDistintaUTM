@@ -9,7 +9,8 @@ from esportazione_distinte import (
     FILE_TUBAZIONI,
     FILE_TUBAZIONI_CSV,
     genera_file_per_luogo,
-    genera_file_speciali,
+    genera_file_errori,
+    genera_file_tubazioni,
     leggi_distinta_sorgente,
 )
 from template_paths import TEMPLATE_PATH
@@ -89,13 +90,18 @@ def auto_generazione_distinta(workbook_path, *, template_path=TEMPLATE_PATH):
     removeKit(workbook_path, template_path=template_path)
     header, source_rows = leggi_distinta_sorgente(workbook_path)
     kit_index = get_kit_index(header)
-    genera_file_speciali(
+    machine_rows = [row for row in source_rows if row != header and row[kit_index] in (None, "")]
+    genera_file_errori(
         header, source_rows, commessa, data_creazione, Path("COMPOSIZIONE_DISTINTE"),
+        template_path=template_path,
+    )
+    genera_file_tubazioni(
+        header, machine_rows, commessa, data_creazione, Path("COMPOSIZIONE_DISTINTE"),
         template_path=template_path,
     )
     genera_file_per_luogo(
         header,
-        (row for row in source_rows if row != header and row[kit_index] in (None, "")),
+        machine_rows,
         commessa,
         data_creazione,
         Path("."),
