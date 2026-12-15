@@ -19,7 +19,7 @@ def _timestamp():
 def log_no_changes(workbook_path):
     log_path = workbook_path.parent / "LogModifiche.log"
     with log_path.open("a", encoding="utf-8") as log:
-        log.write(f"\n--- {_timestamp()} ---\nnessuna modifica\n")
+        log.write(f"\n--- {_timestamp()} ---\nNessuna modifica rilevata\n")
 
 
 @contextmanager
