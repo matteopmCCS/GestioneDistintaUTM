@@ -80,6 +80,11 @@ def _read_source_cached(path, modified_ns, file_size):
         workbook.close()
 
 
+def clear_workbook_caches():
+    _read_main_structure_cached.cache_clear()
+    _read_source_cached.cache_clear()
+
+
 @lru_cache(maxsize=2)
 def _template_bytes(path, modified_ns, file_size):
     return path.read_bytes()
@@ -202,6 +207,7 @@ def _fit_column_widths(sheet):
     widths = _widths_under_images(sheet)
     merged_cells = {(area.min_row, area.min_col) for area in sheet.merged_cells.ranges
                     if area.min_col != area.max_col}
+    font_metrics = {}
     # Le aree formattate e vuote del modello non richiedono nuove celle.
     for coordinates, cell in sheet._cells.items():
         if cell.value is None or coordinates in merged_cells:
@@ -210,9 +216,13 @@ def _fit_column_widths(sheet):
             dimension = sheet.column_dimensions.get(cell.column_letter)
             width = dimension.width if dimension is not None else 13
         else:
-            font = cell.font
-            width = _measured_column_width(str(cell.value), round((font.sz or 11) * 96 / 72),
-                                           bool(font.bold), bool(font.italic))
+            font_id = cell._style.fontId if cell._style is not None else 0
+            metrics = font_metrics.get(font_id)
+            if metrics is None:
+                font = cell.font
+                metrics = round((font.sz or 11) * 96 / 72), bool(font.bold), bool(font.italic)
+                font_metrics[font_id] = metrics
+            width = _measured_column_width(str(cell.value), *metrics)
         widths[cell.column] = max(width, widths.get(cell.column, 4))
 
     grouped = {index for dimension in sheet.column_dimensions.values()

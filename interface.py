@@ -54,6 +54,9 @@ def launch(run_pipeline):
     is_running = False
     started_at = None
     worker = None
+    workbook_check_running = False
+    remember_selection = False
+    show_selection_error = False
 
     container = ttk.Frame(root, padding=16)
     container.pack(fill="both", expand=True)
@@ -118,30 +121,50 @@ def launch(run_pipeline):
         except OSError as error:
             append_log(f"Impossibile salvare il percorso selezionato: {error}\n")
 
-    def refresh_workbook_status(*_, show_error=False):
-        try:
-            if not selection_var.get():
-                raise ValueError("Seleziona un file Excel con Sfoglia.")
-            workbook = resolve_workbook(selected_path())
-        except (OSError, ValueError) as error:
+    def show_workbook_status(workbook, error=None, *, show_error=False):
+        if error is not None:
             workbook_label.configure(text=str(error), foreground="#b00020", wraplength=760)
             start_button.configure(state="disabled")
             if show_error:
                 messagebox.showerror("Distinta non valida", str(error), parent=root)
-            return None
-        workbook_label.configure(text=f"Distinta trovata: {workbook}", foreground="#555555", wraplength=760)
-        start_button.configure(state="disabled" if is_running else "normal")
-        return workbook
+        else:
+            workbook_label.configure(text=f"Distinta trovata: {workbook}", foreground="#555555", wraplength=760)
+            start_button.configure(state="disabled" if is_running else "normal")
+
+    def check_workbook():
+        nonlocal workbook_check_running
+        if workbook_check_running or is_running:
+            return
+        selection = selection_var.get()
+        path = selected_path()
+
+        def validate():
+            try:
+                if not selection:
+                    raise ValueError("Seleziona un file Excel con Sfoglia.")
+                workbook = resolve_workbook(path)
+            except (OSError, ValueError) as error:
+                events.put(("workbook", (selection, None, error)))
+            else:
+                events.put(("workbook", (selection, workbook, None)))
+
+        workbook_check_running = True
+        threading.Thread(target=validate, name="distinta-verifica", daemon=True).start()
 
     def monitor_workbook():
-        refresh_workbook_status()
-        root.after(500, monitor_workbook)
+        check_workbook()
+        root.after(2000, monitor_workbook)
 
     def selection_changed(*_):
-        if refresh_workbook_status() is not None:
-            remember_path("distinta", selected_path())
+        nonlocal remember_selection, show_selection_error
+        remember_selection = True
+        show_selection_error = False
+        workbook_label.configure(text="Verifica distinta…", foreground="#555555", wraplength=760)
+        start_button.configure(state="disabled")
+        check_workbook()
 
     def browse_workbook():
+        nonlocal show_selection_error
         path = selected_path() if selection_var.get() else _application_folder()
         selected = filedialog.askopenfilename(
             initialdir=str(path if path.is_dir() else path.parent),
@@ -150,7 +173,7 @@ def launch(run_pipeline):
         )
         if selected:
             selection_var.set(selected)
-            refresh_workbook_status(show_error=True)
+            show_selection_error = True
 
     def show_elapsed(seconds):
         minutes, tenths = divmod(int(seconds * 10), 600)
@@ -173,8 +196,10 @@ def launch(run_pipeline):
         if is_running:
             return
         requested_at = perf_counter()
-        workbook = refresh_workbook_status(show_error=True)
-        if workbook is None:
+        try:
+            workbook = resolve_workbook(selected_path())
+        except (OSError, ValueError) as error:
+            show_workbook_status(None, error, show_error=True)
             return
         template_directory = Path(template_var.get())
 
@@ -208,12 +233,22 @@ def launch(run_pipeline):
         worker.start()
 
     def poll_events():
-        nonlocal is_running
+        nonlocal is_running, workbook_check_running, remember_selection, show_selection_error
         try:
             while True:
                 kind, payload = events.get_nowait()
                 if kind == "log":
                     append_log(payload)
+                elif kind == "workbook":
+                    workbook_check_running = False
+                    selection, workbook, error = payload
+                    if selection != selection_var.get():
+                        check_workbook()
+                    elif not is_running:
+                        show_workbook_status(workbook, error, show_error=show_selection_error)
+                        if remember_selection and workbook is not None:
+                            remember_path("distinta", selected_path())
+                        remember_selection = show_selection_error = False
                 elif kind == "stage":
                     index, total, label = payload
                     progress.configure(maximum=total, value=index - 1)
@@ -232,7 +267,7 @@ def launch(run_pipeline):
                         phase_var.set("Elaborazione interrotta")
                         status_var.set("Si è verificato un errore. Leggi i dettagli qui sotto.")
                         append_log("\nERRORE:\n" + error + "\n")
-                    refresh_workbook_status()
+                    check_workbook()
                     browse_button.configure(state="normal")
                     template_button.configure(state="normal")
                     selection_entry.configure(state="normal")

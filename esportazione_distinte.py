@@ -16,7 +16,8 @@ FILE_TUBAZIONI = "tubazioni e raccorderia.xlsx"
 FILE_TUBAZIONI_CSV = "tubazioni e raccorderia.csv"
 
 
-def salva_distinta(rows, commessa, data_creazione, destination, *, intestazione=None, template_path=TEMPLATE_PATH):
+def salva_distinta(rows, commessa, data_creazione, destination, *, intestazione=None, template_path=TEMPLATE_PATH,
+                   with_pdf=False):
     workbook = load_template(template_path)
     try:
         sheet = workbook.active
@@ -31,6 +32,8 @@ def salva_distinta(rows, commessa, data_creazione, destination, *, intestazione=
             for column, value in enumerate(row, start=1):
                 sheet.cell(row=row_number, column=column).value = value
         save_workbook_atomic(workbook, destination)
+        if with_pdf:
+            create_pdf(destination, sheet=sheet)
     finally:
         workbook.close()
 
@@ -60,8 +63,8 @@ def genera_file_tubazioni(header, rows, commessa, data_creazione, directory, *, 
     tubazioni = [row for row in rows if row != header and is_tubazione(row[1])]
     destination = directory / FILE_TUBAZIONI
     if tubazioni:
-        salva_distinta(tubazioni, commessa, data_creazione, destination, intestazione=header, template_path=template_path)
-        create_pdf(destination)
+        salva_distinta(tubazioni, commessa, data_creazione, destination, intestazione=header,
+                       template_path=template_path, with_pdf=True)
         print(f"  {FILE_TUBAZIONI}: {len(tubazioni)} righe", flush=True)
     else:
         destination.unlink(missing_ok=True)
@@ -134,8 +137,8 @@ def genera_file_per_luogo(header, rows, commessa, data_creazione, directory, int
             continue
 
         print(f"  {commessa}, {luogo}: {len(luogo_rows)} righe", flush=True)
-        salva_distinta(luogo_rows, commessa, data_creazione, xlsx, intestazione=header, template_path=template_path)
-        create_pdf(xlsx)
+        salva_distinta(luogo_rows, commessa, data_creazione, xlsx, intestazione=header,
+                       template_path=template_path, with_pdf=True)
 
         salva_csv_navision(destination, luogo_rows, intestazioni_csv)
 
