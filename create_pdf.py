@@ -6,6 +6,7 @@ from pathlib import Path
 
 from fpdf import FPDF
 from openpyxl import load_workbook
+from openpyxl.compat import safe_string
 
 
 LINE_HEIGHT = 3.6
@@ -77,18 +78,56 @@ def _add_table_page(pdf, project, page_width, header, widths):
     _draw_row(pdf, header, widths, 0, max(map(len, header)))
 
 
-def create_pdf(fname):
-    path = Path(fname)
+def _read_pdf_data(path):
     workbook = load_workbook(path, read_only=True, data_only=True)
     try:
         values = workbook.active.iter_rows(values_only=True)
         project_row = next(values, ())
-        project = _pdf_text(project_row[5]) if len(project_row) > 5 else ""
+        project = project_row[5] if len(project_row) > 5 else None
         next(values, ())  # Metadati della distinta, sulla riga 2.
         header = next(values, ())
         records = [row for row in values if any(value is not None for value in row)]
     finally:
         workbook.close()
+    return project, header, records
+
+
+def _sheet_pdf_data(sheet):
+    """Riusa i valori del foglio appena salvato per i tipi Excel comuni."""
+    project = None
+    table = {}
+    column_count = 1
+    for (row, column), cell in sheet._cells.items():
+        if row < 3 and (row, column) != (1, 6):
+            continue
+        value = cell.value
+        if value is None or value == "" or cell.data_type == "f":
+            continue
+        if type(value) in (int, float) and not cell.is_date:
+            serialized = safe_string(value)
+            if not serialized:
+                continue
+            value = float(serialized) if any(char in serialized for char in ".eE") else int(serialized)
+        elif not (type(value) is bool or (type(value) is str and "\r" not in value)):
+            # Per date, formati speciali e testo complesso usa il lettore XLSX.
+            return None
+        if row == 1:
+            project = value
+        else:
+            table.setdefault(row, {})[column] = value
+            column_count = max(column_count, column)
+    header = table.pop(3, {})
+    columns = range(1, column_count + 1)
+    return project, tuple(map(header.get, columns)), [
+        tuple(map(table[row].get, columns)) for row in sorted(table)
+    ]
+
+
+def create_pdf(fname, *, sheet=None):
+    path = Path(fname)
+    data = _sheet_pdf_data(sheet) if sheet is not None else None
+    project, header, records = _read_pdf_data(path) if data is None else data
+    project = _pdf_text(project)
 
     column_count = max(
         (index for row in (header, *records) for index, value in enumerate(row, start=1)

@@ -67,6 +67,7 @@ def _process_workbook(workbook_path, on_stage, template_path, report_template_pa
     import controllo_commessa as cc
     import controllo_commessa_kit as cck
     from update_history import update_history
+    from utility import clear_workbook_caches
 
     stages = (
         ("Aggiornamento formule Excel", partial(agd.preview, workbook_path)),
@@ -87,6 +88,7 @@ def _process_workbook(workbook_path, on_stage, template_path, report_template_pa
             operation()
     finally:
         os.chdir(previous_directory)
+        clear_workbook_caches()
 
 
 def main(argv=None):
