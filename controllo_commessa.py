@@ -39,7 +39,7 @@ def controllo_commessa(workbook_path, *, template_path=REPORT_TEMPLATE_PATH):
 
 
         RIGA_INIZIALE = 4
-        wb, wb_sheet = open_change_report(fname_3, template_path=template_path)
+        wb, wb_sheet = open_change_report(fname_3, version, template_path=template_path)
         wb_sheet.cell(row=1, column=6).value = nome_commessa
         wb_sheet.cell(row=2, column=6).value = data_modifica
 

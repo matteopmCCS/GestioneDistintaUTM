@@ -95,4 +95,4 @@ La numerazione prosegue dall'ultima versione presente anche se usa il vecchio no
 Al primo utilizzo, una cartella `STORICO_DISTINTE` esistente viene rinominata
 se la nuova cartella non esiste ancora.
 
-Nei report delle modifiche, il foglio `0` rimane il foglio di base. Il foglio `1` contiene le differenze tra gli storici `_0` e `_1`, il foglio `2` quelle tra `_1` e `_2`, e così via.
+Nei report delle modifiche, il foglio `0` conserva i contenuti e l'impaginazione del modello. Il programma compila il foglio `1` predisposto nel modello con le differenze tra gli storici `_0` e `_1`. Per ogni versione successiva aggiunge un foglio con il numero dello storico, per esempio `2` per le differenze tra `_1` e `_2`.
