@@ -26,7 +26,7 @@ def _has_changes(sheet, row=4):
     return any(cell.value is not None for cell in sheet[row][:EXPECTED_COLUMNS])
 
 
-def _clear_change_rows(sheet):
+def _clear_change_rows(sheet, *, reset_styles=True):
     first_free_row = 4
     while _has_changes(sheet, first_free_row):
         first_free_row += 1
@@ -35,25 +35,33 @@ def _clear_change_rows(sheet):
         for row in sheet.iter_rows(min_row=4, max_row=first_free_row - 1, max_col=EXPECTED_COLUMNS):
             for cell, blank_cell in zip(row, blank_row):
                 cell.value = None
-                cell._style = copy(blank_cell._style)
+                if reset_styles:
+                    cell._style = copy(blank_cell._style)
 
 
-def open_change_report(path, *, template_path=REPORT_TEMPLATE_PATH):
-    if Path(path).is_file():
+def open_change_report(path, version, *, template_path=REPORT_TEMPLATE_PATH):
+    existing_report = Path(path).is_file()
+    if existing_report:
         workbook = load_workbook(path)
-        base = workbook.worksheets[0]
+        base = workbook["0"] if "0" in workbook.sheetnames else workbook.worksheets[0]
     else:
         workbook = load_template(template_path)
         base = workbook["0"] if "0" in workbook.sheetnames else workbook.active
-        # I fogli numerati del modello non appartengono allo storico della distinta.
+        # Il foglio 1 è il modello del confronto. Gli altri fogli numerati
+        # non appartengono allo storico della distinta.
         for worksheet in workbook.worksheets:
-            if worksheet is not base and worksheet.title.isdecimal():
+            if worksheet is not base and worksheet.title != "1" and worksheet.title.isdecimal():
                 workbook.remove(worksheet)
         workbook.move_sheet(base, offset=-workbook.index(base))
         base.title = "0"
-        _clear_change_rows(base)
-    sheet = copy_worksheet_with_images(base)
-    _clear_change_rows(sheet)
+
+    layout = workbook["1"] if "1" in workbook.sheetnames else base
+    if version == 1 and layout is not base and (not existing_report or not _has_changes(layout)):
+        sheet = layout
+        _clear_change_rows(sheet, reset_styles=False)
+    else:
+        sheet = copy_worksheet_with_images(layout)
+        _clear_change_rows(sheet, reset_styles=existing_report)
     for column, header in enumerate(TRAILING_HEADERS, start=DESIGNATION_INDEX + 1):
         cell = sheet.cell(row=3, column=column, value=header)
         if not cell.has_style:
@@ -62,21 +70,7 @@ def open_change_report(path, *, template_path=REPORT_TEMPLATE_PATH):
 
 
 def _align_existing_sheets(workbook, previous_version):
-    base = workbook.worksheets[0]
     numbered = [sheet for sheet in workbook.worksheets if sheet.title.isdecimal()]
-    # I report precedenti potevano inserire direttamente il primo confronto nel foglio 0.
-    if base.title == "0" and _has_changes(base) and len(numbered) <= previous_version:
-        start = previous_version - len(numbered) + 1
-        for sheet in numbered:
-            sheet.title = "_Numerazione_"
-        for version, sheet in enumerate(numbered, start=start):
-            sheet.title = str(version)
-        blank = copy_worksheet_with_images(base)
-        _clear_change_rows(blank)
-        blank.title = "0"
-        workbook.move_sheet(blank, offset=-workbook.index(blank))
-        return True
-
     renamed = False
     for sheet in numbered:
         number = int(sheet.title)
@@ -89,7 +83,9 @@ def _align_existing_sheets(workbook, previous_version):
 
 def _activate_last_sheet(workbook):
     worksheets = workbook.worksheets
-    last_sheet = next(sheet for sheet in reversed(worksheets) if sheet.sheet_state == "visible")
+    visible = [sheet for sheet in worksheets if sheet.sheet_state == "visible"]
+    last_sheet = max((sheet for sheet in visible if sheet.title.isdecimal()),
+                     key=lambda sheet: int(sheet.title), default=visible[-1])
     changed = workbook.active is not last_sheet
     workbook.active = last_sheet
     for sheet in worksheets:
@@ -104,10 +100,10 @@ def save_change_report(workbook, sheet, path, version):
     """Colora e salva il report una sola volta, dopo aver scritto le differenze."""
     try:
         has_changes = _has_changes(sheet)
+        title = str(version)
         repaired = _align_existing_sheets(workbook, version - 1)
         if has_changes:
-            title = str(version)
-            if title in workbook.sheetnames:
+            if sheet.title != title and title in workbook.sheetnames:
                 existing = workbook[title]
                 if _has_changes(existing):
                     raise ValueError(f"Il foglio {title} esiste già nel report {path}.")
@@ -115,13 +111,13 @@ def save_change_report(workbook, sheet, path, version):
             sheet.title = title
             apply_colors(sheet)
             _activate_last_sheet(workbook)
-            save_workbook_atomic(workbook, path)
+            save_workbook_atomic(workbook, path, fit_sheets=(sheet,))
             return True
-        if repaired or Path(path).is_file():
+        if sheet.title != title and (repaired or Path(path).is_file()):
             workbook.remove(sheet)
             selection_changed = _activate_last_sheet(workbook)
             if repaired or selection_changed:
-                save_workbook_atomic(workbook, path)
+                save_workbook_atomic(workbook, path, fit_sheets=())
         return False
     finally:
         workbook.close()

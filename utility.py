@@ -268,11 +268,11 @@ def publish_output(temporary, path, *, replace=True):
             sleep(delay)
 
 
-def save_workbook_atomic(workbook, destination):
+def save_workbook_atomic(workbook, destination, *, fit_sheets=None):
     """Salva prima un XLSX temporaneo e pubblica il file solo se completo."""
     path = Path(destination)
     with temporary_output(path) as temporary:
-        for sheet in workbook.worksheets:
+        for sheet in workbook.worksheets if fit_sheets is None else fit_sheets:
             _fit_column_widths(sheet)
         workbook.save(temporary)
         publish_output(temporary, path)
