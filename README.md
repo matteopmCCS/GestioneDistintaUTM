@@ -8,7 +8,7 @@ L'avvio apre un'interfaccia grafica con la cartella di lavoro, sei fasi, avanzam
 
 - Windows con Microsoft Excel installato: `main.py` usa Excel via COM per aggiornare i valori calcolati nel workbook.
 - Unità `Y:` collegata, con accesso al modello `Y:\Progettazione Meccanica\EPLAN P8\Progetti\CCS\Modello_Distinta_Posizioni_UTM.xlsx` per la generazione delle distinte.
-- Accesso al modello `Y:\Progettazione Meccanica\EPLAN P8\Progetti\CCS\Commessa_Distinta_Articoli_Posizioni_Template.xlsx` per i controlli dello storico.
+- Accesso al modello `Y:\Progettazione Meccanica\EPLAN P8\Progetti\CCS\Commessa_Distinta_Articoli_Posizioni_Template_UTM.xlsx` per i controlli dello storico.
 
 ## Avvio
 
