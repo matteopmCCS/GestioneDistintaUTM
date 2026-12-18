@@ -1,6 +1,7 @@
 """Completa l'evidenziazione delle modifiche confrontate con lo storico."""
 
 from collections import defaultdict, deque
+from copy import copy
 from pathlib import Path
 
 from openpyxl import load_workbook
@@ -12,6 +13,23 @@ from utility import DESIGNATION_INDEX, EXPECTED_COLUMNS, save_workbook_atomic
 RED = {"00FF0000", "FFFF0000"}
 GREEN = {"008FBC8F", "FF8FBC8F"}
 MATCH_FILL = PatternFill(start_color="00FFFF99", end_color="00FFA500", fill_type="solid")
+CHANGE_COLORS = RED | GREEN | {"00FFFF99", "FFFFFF99", "00FF9900", "FFFF9900"}
+NO_FILL = PatternFill()
+
+
+def clear_change_fills(sheet):
+    """Rimuove dall'area dati i riempimenti del confronto precedente."""
+    fill_ids = set()
+    for index, fill in enumerate(sheet.parent._fills):
+        color = getattr(fill, "fgColor", None)
+        if color is not None and color.type == "rgb" and color.rgb in CHANGE_COLORS:
+            fill_ids.add(index)
+    if not fill_ids:
+        return
+    for (row, column), cell in sheet._cells.items():
+        if row >= 4 and column <= EXPECTED_COLUMNS and cell._style is not None and cell._style.fillId in fill_ids:
+            cell._style = copy(cell._style)
+            cell.fill = NO_FILL
 
 
 def apply_colors(sheet):
@@ -33,7 +51,8 @@ def apply_colors(sheet):
     colored = sorted(
         ((cell.row, cell.column), cell, fills[cell._style.fillId])
         for cell in cells.values()
-        if cell.column in columns and cell._style is not None and cell._style.fillId in fills
+        if cell.row >= 4 and cell.column in columns and cell.value not in (None, "")
+        and cell._style is not None and cell._style.fillId in fills
     )
 
     last_color_by_row = {}
@@ -41,8 +60,7 @@ def apply_colors(sheet):
     for (row, _), cell, color in colored:
         last_color_by_row[row] = color
         candidates = red_by_value if color == "red" else green_by_value
-        value = None if cell.value == "" else cell.value
-        candidates[value].append(cell)
+        candidates[cell.value].append(cell)
 
     green_codes, red_codes = set(), []
     for row, color in last_color_by_row.items():
@@ -64,13 +82,16 @@ def apply_colors(sheet):
         if code not in green_codes or not green_by_value[code]:
             continue
         green = green_by_value[code].popleft()
+        green._style = copy(green._style)
         green.fill = MATCH_FILL
         changed = True
         reds = red_by_value[code]
         while reds and reds[0].row <= green.row:
             reds.popleft()
         if reds:
-            reds.popleft().fill = MATCH_FILL
+            red = reds.popleft()
+            red._style = copy(red._style)
+            red.fill = MATCH_FILL
     return changed
 
 

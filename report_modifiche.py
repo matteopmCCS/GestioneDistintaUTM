@@ -5,7 +5,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-from controllo_colori import apply_colors
+from controllo_colori import apply_colors, clear_change_fills
 from template_paths import REPORT_TEMPLATE_PATH
 from utility import (
     DESIGNATION_INDEX, EXPECTED_COLUMNS, TRAILING_HEADERS, copy_worksheet_with_images,
@@ -16,7 +16,9 @@ from utility import (
 def write_change_row(sheet, row, values, *, fill=None, font=None):
     for column, value in enumerate(values, start=1):
         cell = sheet.cell(row=row, column=column, value=value)
-        if fill is not None:
+        if cell._style is not None:
+            cell._style = copy(cell._style)
+        if fill is not None and value not in (None, ""):
             cell.fill = fill
         if font is not None:
             cell.font = font
@@ -62,6 +64,7 @@ def open_change_report(path, version, *, template_path=REPORT_TEMPLATE_PATH):
     else:
         sheet = copy_worksheet_with_images(layout)
         _clear_change_rows(sheet, reset_styles=existing_report)
+    clear_change_fills(sheet)
     for column, header in enumerate(TRAILING_HEADERS, start=DESIGNATION_INDEX + 1):
         cell = sheet.cell(row=3, column=column, value=header)
         if not cell.has_style:
