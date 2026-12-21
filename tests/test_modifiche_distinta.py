@@ -86,6 +86,35 @@ class ModificheDistintaTest(unittest.TestCase):
     def log(self):
         return (self.job / "LogModifiche.log").read_text(encoding="utf-8")
 
+    def test_designazione_maggioranza_assoluta_macchina_e_kit(self):
+        errors = self.job / "COMPOSIZIONE_DISTINTE/A21_Distinta articoli_errori.xlsx"
+        for standard, altri, attesi in (
+            (5, ["A", "A", "B"], 3),
+            (5, ["A"] * 4, 4),
+            (3, ["A", "A", "B"], 0),
+            (3, ["A", "A", "B", "B"], 0),
+            (5, ["A", "B"], 2),
+            (5, ["A"], 1),
+            (5, [], 0),
+            (0, [], 0),
+        ):
+            with self.subTest(standard=standard, altri=altri):
+                rows = []
+                for i, value in enumerate(["Standard"] * standard + altri + [None, "  "]):
+                    row = make_row(i, "K1" if i % 2 else None)
+                    row[16] = value
+                    rows.append(row)
+                self.process(rows)
+                if not attesi:
+                    self.assertFalse(errors.exists())
+                    continue
+                book = load_workbook(errors, read_only=True)
+                try:
+                    actual = list(book.active.iter_rows(min_row=4, max_col=18, values_only=True))
+                    self.assertEqual(actual, [tuple(r) for r in rows[standard:standard + attesi]])
+                finally:
+                    book.close()
+
     def test_tutte_le_colonne(self):
         old_rows, new_rows = [], []
         for offset, kit in ((0, None), (30, "K1")):

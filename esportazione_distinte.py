@@ -75,7 +75,7 @@ def genera_file_errori(header, rows, commessa, data_creazione, directory, *, tem
     q_counts = Counter(row[16] for row in rows if row != header and has_value(row[16]))
     dominant_value, dominant_count = max(q_counts.items(), key=lambda item: item[1], default=(None, 0))
     different_count = sum(q_counts.values()) - dominant_count
-    segnala_q = different_count in (1, 2) and dominant_count > different_count
+    segnala_q = dominant_count > different_count
 
     errori = [
         row for row in rows
