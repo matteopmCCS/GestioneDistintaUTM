@@ -1,202 +1,37 @@
-from utility import *
-from report_modifiche import open_change_report, save_change_report, write_change_row
-from template_paths import REPORT_TEMPLATE_PATH
-from workbook_name import composition_stem
+"""Confronto della distinta macchina con l'ultima versione dello storico."""
+
 from pathlib import Path
-from openpyxl.styles import Font, PatternFill
+
+from report_modifiche import create_change_report
+from template_paths import REPORT_TEMPLATE_PATH
+from utility import (
+    KIT_INDEX, MACHINE_HISTORY, get_last_file_version, get_structure_from_xlsx,
+    history_directory, next_history_version, save_history_version,
+)
+from workbook_name import composition_stem
+
 
 def controllo_commessa(workbook_path, *, template_path=REPORT_TEMPLATE_PATH):
     print("\nControllo modifiche distinta in corso...", end="")
     storico = history_directory(Path("."), MACHINE_HISTORY)
-    fname = get_last_file_version(storico)
-
-
-    commessa = get_structure_from_xlsx(workbook_path, source=True)
-
-    name_commessa_entire = commessa[0][5]
-    nome_commessa = name_commessa_entire.split("_")[0]
-    data_modifica = commessa[1][5]
-
-    fname_1 = Path("COMPOSIZIONE_DISTINTE") / f"{composition_stem(nome_commessa)}.xlsx"
-    if fname != "vuoto":
-        version = next_history_version(fname)
-        nuova_commessa = get_structure_from_xlsx(fname_1)
-        print("nuova commessa: ", len(nuova_commessa))
-
-        fname_2 = storico / fname
-        fname_3 = 'MODIFICHE_DISTINTA.xlsx'
-
-        vecchia_commessa = get_structure_from_xlsx(fname_2)
-        print("vecchia commessa: ", len(vecchia_commessa))
-        red_font = Font(color='00FF0000', italic=True)
-        red_background = PatternFill(start_color='00FF0000', end_color='00FF0000', fill_type="solid")
-        green_font = Font(color='008FBC8F', italic=True)
-        green_background = PatternFill(start_color='008FBC8F', end_color='008FBC8F', fill_type="solid")
-        black_font = Font(color='00000000')
-        yellow_background = PatternFill(start_color='00FFFF99', end_color='00FFFF99', fill_type="solid")
-        black_font = Font(color='00000000')
-        orange_background = PatternFill(start_color='00FF9900', end_color='00FF9900', fill_type="solid")
-
-
-        RIGA_INIZIALE = 4
-        wb, wb_sheet = open_change_report(fname_3, version, template_path=template_path)
-        wb_sheet.cell(row=1, column=6).value = nome_commessa
-        wb_sheet.cell(row=2, column=6).value = data_modifica
-
-        # Indicizza le righe per evitare il confronto completo tra le due distinte.
-        old_rows_by_key = index_rows_by_identity(vecchia_commessa)
-        new_rows_by_key = index_rows_by_identity(nuova_commessa)
-
-        # controlla se la riga è uguale
-
-        for row_nc in nuova_commessa:
-            flag_trovato = 0
-            if row_nc[KIT_INDEX] == '':
-                for row_vc in old_rows_by_key.get(tuple(row_nc[:5]), ()):
-                    if row_vc[KIT_INDEX] == '':
-                        #modifica sulla quantità/lunghezza or kit
-                        if ((row_nc[0] == row_vc[0]) and (row_nc[1] == row_vc[1]) and (row_nc[2] == row_vc[2])
-                                and (row_nc[3] == row_vc[3]) and (row_nc[4] == row_vc[4]) and
-                                ((row_nc[9] != row_vc[9]) or (row_nc[10] != row_vc[10]) or (row_nc[12] != row_vc[12]))):
-
-                            #copia la riga nel file delle modifiche
-                            write_change_row(wb_sheet, RIGA_INIZIALE, row_nc)
-
-                            if row_nc[9] != "" and row_vc[9] != "":
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=10).value = row_nc[9] + " (" + row_vc[9] + ")"
-
-                            if row_nc[9] != "" and row_vc[9] == "":
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=10).value = row_nc[9]
-
-                            if row_nc[9] == "" and row_vc[9] != "":
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=10).value = " (" + row_vc[9] + ")"
-
-                            if row_nc[9] == "" and row_vc[9] == "":
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=10).value = ""
-
-                            ##
-
-                            if row_nc[10] != "" and row_vc[10] != "":
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=11).value = row_nc[10] + " (" + row_vc[10] + ")"
-
-                            if row_nc[10] != "" and row_vc[10] == "":
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=11).value = row_nc[10]
-
-                            if row_nc[10] == "" and row_vc[10] != "":
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=11).value = " (" + row_vc[10] + ")"
-
-                            if row_nc[10] == "" and row_vc[10] == "":
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=11).value = ""
-
-
-
-                            #controlla quantità e lunghezza, se diverso scrivi e colora
-                            if float(row_nc[9]) > float(row_vc[9]):
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=10).fill = green_background
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=10).font = black_font
-                                #wb_sheet.cell(row=RIGA_INIZIALE, column=10).fill = opxl.PatternFill(start_color='FFFF0000', end_color='FFFF0000', fill_type='solid')
-                                #print("cambia colore cella in verde")
-                                #cambia colore alla cella in verde perchè è stata aggiunta una qnt
-
-                            elif float(row_nc[9]) < float(row_vc[9]):
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=10).fill = red_background
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=10).font = black_font
-                                #wb_sheet.cell(row=RIGA_INIZIALE, column=10).fill = opxl.PatternFill(start_color='FFFF0000', end_color='FFFF0000', fill_type='solid')
-                                #print("cambia colore cella in rosso")
-
-                            if row_nc[12] != row_vc[12]:
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=14).fill = orange_background
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=14).font = black_font
-
-                            if row_nc[10] == '' or row_vc[10] == '':
-                                # if float(row_nc[10].replace(",", ".")) > float(row_vc[10].replace(",", ".")):
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=11).fill = yellow_background
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=11).font = black_font
-                                    #wb_sheet.cell(row=RIGA_INIZIALE, column=11).fill = opxl.PatternFill(start_color='FFFF0000', end_color='FFFF0000', fill_type='solid')
-                                    #print("cambia colore cella in verde")
-                                    #cambia colore alla cella in verde perchè è stata aggiunta una qnt
-
-                                # elif float(row_nc[10].replace(",", ".")) < float(row_vc[10].replace(",", ".")):
-                                #     wb_sheet.cell(row=RIGA_INIZIALE, column=11).fill = red_background
-                                #     wb_sheet.cell(row=RIGA_INIZIALE, column=11).font = black_font
-                                #     #wb_sheet.cell(row=RIGA_INIZIALE, column=11).fill = opxl.PatternFill(start_color='FFFF0000', end_color='FFFF0000', fill_type='solid')
-                                #     #print("cambia colore cella in rosso")
-                            else:
-                                if float(row_nc[10].replace(",", ".")) > float(row_vc[10].replace(",", ".")):
-                                    wb_sheet.cell(row=RIGA_INIZIALE, column=11).fill = green_background
-                                    wb_sheet.cell(row=RIGA_INIZIALE, column=11).font = black_font
-                                    #wb_sheet.cell(row=RIGA_INIZIALE, column=11).fill = opxl.PatternFill(start_color='FFFF0000', end_color='FFFF0000', fill_type='solid')
-                                    #print("cambia colore cella in verde")
-                                    #cambia colore alla cella in verde perchè è stata aggiunta una qnt
-
-                                elif float(row_nc[10].replace(",", ".")) < float(row_vc[10].replace(",", ".")):
-                                    wb_sheet.cell(row=RIGA_INIZIALE, column=11).fill = red_background
-                                    wb_sheet.cell(row=RIGA_INIZIALE, column=11).font = black_font
-                                    #wb_sheet.cell(row=RIGA_INIZIALE, column=11).fill = opxl.PatternFill(start_color='FFFF0000', end_color='FFFF0000', fill_type='solid')
-                                    #print("cambia colore cella in rosso")
-
-                            if row_nc[1] != row_vc[1]:
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=2).fill = yellow_background
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=2).font = black_font
-
-                            if row_nc[2] != row_vc[2]:
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=3).fill = yellow_background
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=3).font = black_font
-
-                            if row_nc[3] != row_vc[3]:
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=4).fill = yellow_background
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=4).font = black_font
-
-                            if row_nc[4] != row_vc[4]:
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=5).fill = yellow_background
-                                wb_sheet.cell(row=RIGA_INIZIALE, column=5).font = black_font
-
-
-                            RIGA_INIZIALE = RIGA_INIZIALE + 1
-                            flag_trovato = 1
-                            break
-                        elif ((row_nc[0] == row_vc[0]) and (row_nc[1] == row_vc[1]) and (row_nc[2] == row_vc[2]) and (row_nc[3] == row_vc[3]) and
-                              (row_nc[4] == row_vc[4]) and (row_nc[9] == row_vc[9]) and (row_nc[10] == row_vc[10])):
-                            flag_trovato = 1
-                            break
-
-                if not(flag_trovato):
-                    # se arrivi qui non hai trovato una corrispondenza allora scrivi la riga e colora verde
-                    write_change_row(wb_sheet, RIGA_INIZIALE, row_nc, fill=green_background, font=black_font)
-
-
-                    RIGA_INIZIALE = RIGA_INIZIALE + 1
-                    #print("cambia colore di tutte le celle in verde")
-
-        flag_trovato = 0
-        removed = []
-        for row_vc in vecchia_commessa:
-            if row_vc[KIT_INDEX] == '': #non considero i kit
-                for row_nc in new_rows_by_key.get(tuple(row_vc[:5]), ()):
-                    if row_nc[KIT_INDEX] == '':  #non considero i kit
-                        if ((row_nc[0] == row_vc[0]) and (row_nc[1] == row_vc[1]) and (row_nc[2] == row_vc[2]) and
-                                (row_nc[3] == row_vc[3]) and (row_nc[4] == row_vc[4])):
-                            flag_trovato = 1
-                            break
-
-                if not(flag_trovato):
-                    removed.append(row_vc)
-                    # se arrivi qui non hai trovato una corrispondenza allora scrivi la riga e colora rosso
-                    write_change_row(wb_sheet, RIGA_INIZIALE, row_vc, fill=red_background, font=black_font)
-
-
-                    RIGA_INIZIALE = RIGA_INIZIALE +1
-                    #print("cambia colore di tutte le celle in rosso")
-            flag_trovato = 0
-        if save_change_report(wb, wb_sheet, fname_3, version):
-            save_history_version(storico, workbook_path, fname_1, version=version)
-        print("completato!")
-
-        #wb.create_sheet(str(int(last_sheet_name)+1))
-        #wb.save(fname_3)
-        #print(last_sheet)
-    else:
-        save_history_version(storico, workbook_path, fname_1)
+    latest = get_last_file_version(storico)
+    source = get_structure_from_xlsx(workbook_path, source=True)
+    name = source[0][5].split("_")[0]
+    composition = Path("COMPOSIZIONE_DISTINTE") / f"{composition_stem(name)}.xlsx"
+    if latest == "vuoto":
+        save_history_version(storico, workbook_path, composition)
         print(f"Non sono presenti file nella cartella {storico}")
+        return
 
-
+    version = next_history_version(latest)
+    previous = get_structure_from_xlsx(storico / latest)[3:]
+    current = get_structure_from_xlsx(composition)[3:]
+    changed = create_change_report(
+        "MODIFICHE_DISTINTA.xlsx", version,
+        (row for row in previous if not row[KIT_INDEX]),
+        (row for row in current if not row[KIT_INDEX]),
+        name, source[1][5], template_path=template_path,
+    )
+    if changed:
+        save_history_version(storico, workbook_path, composition, version=version)
+    print("completato!")

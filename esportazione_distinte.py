@@ -75,7 +75,7 @@ def genera_file_errori(header, rows, commessa, data_creazione, directory, *, tem
     q_counts = Counter(row[16] for row in rows if row != header and has_value(row[16]))
     dominant_value, dominant_count = max(q_counts.items(), key=lambda item: item[1], default=(None, 0))
     different_count = sum(q_counts.values()) - dominant_count
-    segnala_q = different_count in (1, 2) and dominant_count > different_count
+    segnala_q = dominant_count > different_count
 
     errori = [
         row for row in rows
@@ -120,22 +120,16 @@ def genera_file_per_luogo(header, rows, commessa, data_creazione, directory, int
         tubo = is_tubazione(row[1])
         if tubo:
             tubazioni.append(row)
-        luogo = str(row[3] or "").partition(".")[0]
-        if LUOGO_BASE.fullmatch(luogo):
-            luogo_rows = righe_per_luogo[luogo]
-            if not tubo:
-                luogo_rows.append(row)
+        else:
+            luogo = str(row[3] or "").partition(".")[0]
+            if LUOGO_BASE.fullmatch(luogo):
+                righe_per_luogo[luogo].append(row)
 
     composizione = directory / "COMPOSIZIONE_DISTINTE"
     navision = directory / "NAVISION"
     for luogo, luogo_rows in righe_per_luogo.items():
         xlsx = composizione / f"{composition_stem(commessa)}_{luogo}.xlsx"
         destination = navision / f"{commessa}_{luogo}.csv"
-        if not luogo_rows:
-            for output in (xlsx, xlsx.with_suffix(".pdf"), destination):
-                output.unlink(missing_ok=True)
-            continue
-
         print(f"  {commessa}, {luogo}: {len(luogo_rows)} righe", flush=True)
         salva_distinta(luogo_rows, commessa, data_creazione, xlsx, intestazione=header,
                        template_path=template_path, with_pdf=True)
@@ -143,3 +137,14 @@ def genera_file_per_luogo(header, rows, commessa, data_creazione, directory, int
         salva_csv_navision(destination, luogo_rows, intestazioni_csv)
 
     salva_csv_navision(navision / FILE_TUBAZIONI_CSV, tubazioni, intestazioni_csv)
+    # Un luogo può sparire del tutto quando l'ultima riga viene rimossa o spostata.
+    for folder, prefix, extensions in (
+        (composizione, f"{composition_stem(commessa)}_", {".xlsx", ".pdf"}),
+        (navision, f"{commessa}_", {".csv"}),
+    ):
+        for output in folder.iterdir():
+            if output.suffix not in extensions or not output.stem.startswith(prefix):
+                continue
+            luogo = output.stem[len(prefix):]
+            if luogo not in righe_per_luogo and LUOGO_BASE.fullmatch(luogo) and output.is_file():
+                output.unlink()

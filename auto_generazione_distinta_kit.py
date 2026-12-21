@@ -11,6 +11,18 @@ from utility import WORKBOOK_STEM, get_kit_index, get_structure_from_xlsx
 from workbook_name import composition_stem
 
 
+def kit_summary_path(folder):
+    return folder / f"{WORKBOOK_STEM}_{folder.name}.xlsx"
+
+
+def generated_kit_folders():
+    return sorted(
+        folder for folder in Path(".").iterdir()
+        if folder.is_dir() and not folder.is_symlink() and kit_summary_path(folder).is_file()
+        and (folder / "COMPOSIZIONE_DISTINTE").is_dir() and (folder / "NAVISION").is_dir()
+    )
+
+
 def auto_generazione_distinta_kit(workbook_path, *, template_path=TEMPLATE_PATH):
     print("\nGenerazione distinta kit in corso...")
 
@@ -22,6 +34,8 @@ def auto_generazione_distinta_kit(workbook_path, *, template_path=TEMPLATE_PATH)
         kit = row[kit_index]
         if row != header and kit not in (None, "", "Kit"):
             rows_by_kit.setdefault(str(kit), []).append(row)
+    for folder in generated_kit_folders():
+        rows_by_kit.setdefault(folder.name, [])
 
     for kit, kit_rows in rows_by_kit.items():
         print(f"\nAnalisi kit: {kit}")
@@ -29,7 +43,7 @@ def auto_generazione_distinta_kit(workbook_path, *, template_path=TEMPLATE_PATH)
         for subdirectory in ("COMPOSIZIONE_DISTINTE", "NAVISION"):
             (directory / subdirectory).mkdir(parents=True, exist_ok=True)
 
-        riepilogo = directory / f"{WORKBOOK_STEM}_{kit}.xlsx"
+        riepilogo = kit_summary_path(directory)
         salva_distinta(kit_rows, kit, data_creazione, riepilogo, intestazione=header, template_path=template_path)
         copyfile(
             riepilogo,

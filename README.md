@@ -78,8 +78,9 @@ in colonna J (Qtà), e quelle contrassegnate con `X` in colonna O (Obsoleto).
 Ogni riga sorgente viene riportata una sola volta, anche con più anomalie.
 Raccoglie le ripetizioni dell'intestazione della riga 3, che vengono
 escluse dalle distinte e dal controllo della colonna Q.
-Se una o due celle Q differiscono dalla maggioranza delle celle Q
-compilate, il controllo segnala solo le righe con quei valori discordanti.
+Se un valore compare in oltre la metà delle celle Q (Designazione 3)
+compilate, il controllo segnala tutte le righe con valori Q compilati discordanti.
+Il conteggio comprende macchina e kit insieme. Senza maggioranza assoluta, Q non genera segnalazioni.
 Il file errori comprende sia le righe macchina sia quelle dei kit.
 
 ## Storico
@@ -96,3 +97,7 @@ Al primo utilizzo, una cartella `STORICO_DISTINTE` esistente viene rinominata
 se la nuova cartella non esiste ancora.
 
 Nei report delle modifiche, il foglio `0` conserva i contenuti e l'impaginazione del modello. Il programma compila il foglio `1` predisposto nel modello con le differenze tra gli storici `_0` e `_1`. Per ogni versione successiva aggiunge un foglio con il numero dello storico, per esempio `2` per le differenze tra `_1` e `_2`.
+
+Il confronto dei report copre le colonne da A a R. Le righe con la stessa posizione (colonne A–E) mostrano i campi cambiati e il valore precedente tra parentesi. Le aggiunte e le rimozioni sono evidenziate in verde e rosso. Se scompare l'ultima riga di un luogo, vengono eliminati gli export di quel luogo. Lo storico del kit registra anche la rimozione dell'ultimo articolo.
+
+La matrice di regressione si esegue con `python -m unittest discover -s tests -v`.
