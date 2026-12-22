@@ -115,6 +115,28 @@ class ModificheDistintaTest(unittest.TestCase):
                 finally:
                     book.close()
 
+    def test_aggiunte_verdi_da_a_a_r(self):
+        base = [make_row(1), make_row(2, "BV.36")]
+        self.process(base)
+        added = [make_row(3), make_row(4, "BV.36")]
+        for row in added:
+            row[10:13] = [None] * 3
+            row[14:17] = [None] * 3
+        self.process(base + added)
+        for kit in (None, "BV.36"):
+            with self.subTest(kit=kit):
+                book = load_workbook(self.report(kit))
+                try:
+                    sheet = book["1"]
+                    self.assertIsNone(sheet["K4"].value)
+                    self.assertEqual(sheet["R4"].value, kit)
+                    for cell in sheet[4][:18]:
+                        self.assertEqual(cell.fill.patternType, "solid", cell.coordinate)
+                        self.assertEqual(cell.fill.fgColor.rgb[-6:], "8FBC8F", cell.coordinate)
+                    self.assertIsNone(sheet["S4"].fill.patternType)
+                finally:
+                    book.close()
+
     def test_rimozioni_rosse_da_a_a_r_senza_residui(self):
         rows = [make_row(i, kit) for i, kit in enumerate((None, None, "BV.36", "BV.36"))]
         for row in rows:
@@ -135,7 +157,9 @@ class ModificheDistintaTest(unittest.TestCase):
                 book = load_workbook(self.report(kit))
                 try:
                     first, second = book["1"], book["2"]
-                    self.assertEqual(first["E4"].fill.fgColor.rgb[-6:], "FFFF99")
+                    for cell in first[4][:18]:
+                        expected = "FFFF99" if cell.column == 5 else "8FBC8F"
+                        self.assertEqual(cell.fill.fgColor.rgb[-6:], expected, cell.coordinate)
                     for number in (5, 6):
                         self.assertIsNone(first[f"K{number}"].value)
                         for cell in first[number][:18]:
