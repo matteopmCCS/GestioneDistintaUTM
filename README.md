@@ -98,6 +98,6 @@ se la nuova cartella non esiste ancora.
 
 Nei report delle modifiche, il foglio `0` conserva i contenuti e l'impaginazione del modello. Il programma compila il foglio `1` predisposto nel modello con le differenze tra gli storici `_0` e `_1`. Per ogni versione successiva aggiunge un foglio con il numero dello storico, per esempio `2` per le differenze tra `_1` e `_2`.
 
-Il confronto dei report copre le colonne da A a R. Le righe con la stessa posizione (colonne A–E) mostrano i campi cambiati e il valore precedente tra parentesi. Le aggiunte e le rimozioni sono evidenziate in verde e rosso. Se scompare l'ultima riga di un luogo, vengono eliminati gli export di quel luogo. Lo storico del kit registra anche la rimozione dell'ultimo articolo.
+Il confronto dei report copre le colonne da A a R. Le righe con la stessa posizione (colonne A–E) mostrano i campi cambiati e il valore precedente tra parentesi. Le aggiunte sono evidenziate in verde. Nei report macchina e kit le rimozioni sono rosse da A a R, comprese le celle vuote. Il codice articolo abbinato resta giallo sia sulla riga aggiunta sia su quella rimossa. Se scompare l'ultima riga di un luogo, vengono eliminati gli export di quel luogo. Lo storico del kit registra anche la rimozione dell'ultimo articolo.
 
 La matrice di regressione si esegue con `python -m unittest discover -s tests -v`.
