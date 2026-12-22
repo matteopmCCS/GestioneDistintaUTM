@@ -89,7 +89,7 @@ def write_change_row(sheet, row, values, *, fill=None, font=None):
         cell = sheet.cell(row=row, column=column, value=value)
         if cell._style is not None:
             cell._style = copy(cell._style)
-        if fill is not None and value not in (None, ""):
+        if fill is RED_FILL or (fill is not None and value not in (None, "")):
             cell.fill = fill
         if font is not None:
             cell.font = font

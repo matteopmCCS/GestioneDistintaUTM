@@ -115,6 +115,43 @@ class ModificheDistintaTest(unittest.TestCase):
                 finally:
                     book.close()
 
+    def test_rimozioni_rosse_da_a_a_r_senza_residui(self):
+        rows = [make_row(i, kit) for i, kit in enumerate((None, None, "BV.36", "BV.36"))]
+        for row in rows:
+            row[1] = row[0] + "RN21"
+            row[10:13] = [None] * 3
+            row[14:17] = [None] * 3
+        self.process(rows)
+        # Una rimozione e un cambio di luogo a parità di codice per gruppo.
+        remaining = [rows[1], rows[3]]
+        for row in remaining:
+            row[3] = "M18"
+        self.process(remaining)
+        for row in remaining:
+            row[9] = 0
+        self.process(remaining)
+        for kit in (None, "BV.36"):
+            with self.subTest(kit=kit):
+                book = load_workbook(self.report(kit))
+                try:
+                    first, second = book["1"], book["2"]
+                    self.assertEqual(first["E4"].fill.fgColor.rgb[-6:], "FFFF99")
+                    for number in (5, 6):
+                        self.assertIsNone(first[f"K{number}"].value)
+                        for cell in first[number][:18]:
+                            self.assertEqual(cell.fill.patternType, "solid", cell.coordinate)
+                            expected = "FFFF99" if cell.coordinate == "E6" else "FF0000"
+                            self.assertEqual(cell.fill.fgColor.rgb[-6:], expected, cell.coordinate)
+                        self.assertIsNone(first[f"S{number}"].fill.patternType)
+                    for line in second.iter_rows(min_row=4, max_row=6, max_col=18):
+                        for cell in line:
+                            if cell.coordinate == "J4":
+                                self.assertEqual(cell.fill.fgColor.rgb[-6:], "FF0000")
+                            else:
+                                self.assertIsNone(cell.fill.patternType, cell.coordinate)
+                finally:
+                    book.close()
+
     def test_tutte_le_colonne(self):
         old_rows, new_rows = [], []
         for offset, kit in ((0, None), (30, "K1")):
