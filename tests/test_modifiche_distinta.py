@@ -55,7 +55,7 @@ def read_navision(path):
     return list(csv.reader(StringIO(content), delimiter=";"))
 
 
-class ModificheDistintaTest(unittest.TestCase):
+class DistintaFixture(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -86,6 +86,8 @@ class ModificheDistintaTest(unittest.TestCase):
     def log(self):
         return (self.job / "LogModifiche.log").read_text(encoding="utf-8")
 
+
+class ModificheDistintaTest(DistintaFixture):
     def test_designazione_maggioranza_assoluta_macchina_e_kit(self):
         errors = self.job / "COMPOSIZIONE_DISTINTE/A21_Distinta articoli_errori.xlsx"
         for standard, altri, attesi in (

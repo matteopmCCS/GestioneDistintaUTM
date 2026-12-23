@@ -57,8 +57,10 @@ def apply_colors(sheet):
 
     last_color_by_row = {}
     red_by_value, green_by_value = defaultdict(deque), defaultdict(deque)
-    for (row, _), cell, color in colored:
+    for (row, column), cell, color in colored:
         last_color_by_row[row] = color
+        if column != 5:
+            continue
         candidates = red_by_value if color == "red" else green_by_value
         candidates[cell.value].append(cell)
 

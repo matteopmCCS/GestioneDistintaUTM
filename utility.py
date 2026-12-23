@@ -58,6 +58,8 @@ def get_structure_from_xlsx(fname, *, source=False):
 def _read_main_structure_cached(path, modified_ns, file_size):
     metadata, header, records = _read_source_cached(path, modified_ns, file_size)
     kit_index = get_kit_index(header)
+    if not str(metadata[0][5] or "").strip():
+        raise ValueError("Nome commessa mancante nella cella F1.")
     return _project_rows(chain(metadata, (header,), (row for row in records if row != header)), kit_index)
 
 
@@ -97,22 +99,21 @@ def load_template(path):
 
 
 def get_kit_index(header):
-    return next(
-        (index for index in range(DESIGNATION_INDEX, len(header))
-         if str(header[index]).strip().casefold() == "kit"),
-        DESIGNATION_INDEX,
-    )
+    matches = [index for index in range(DESIGNATION_INDEX, len(header))
+               if str(header[index]).strip().casefold() == "kit"]
+    if len(matches) != 1:
+        raise ValueError("Intestazione Kit mancante o duplicata nella riga 3 della distinta.")
+    return matches[0]
 
 
 def _project_rows(rows, kit_index):
     result = []
-    for values in rows:
-        if not values:
-            continue
+    # Non comprimere le tre righe iniziali se la data è assente.
+    for number, values in enumerate(rows, start=1):
         designations = (*values[DESIGNATION_INDEX:kit_index], None, None)[:2]
         fields = (*values[:DESIGNATION_INDEX], *designations, values[kit_index])
         row = tuple("" if value is None else str(value) for value in fields)
-        if any(row):
+        if number <= 3 or any(row):
             result.append(row)
     return tuple(result)
 
@@ -305,7 +306,7 @@ def get_last_file_version(path):
 
     candidates = []
     for item in folder.iterdir():
-        if not item.is_file():
+        if item.name.startswith("~$") or not item.is_file():
             continue
         match = VERSIONED_XLSX.match(item.name)
         if match:

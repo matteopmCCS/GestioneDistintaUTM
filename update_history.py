@@ -92,8 +92,12 @@ def _row_differences(removed, added, old_kit_column, kit_column):
 def _change_details(previous, current):
     previous_header, previous_rows, previous_positions = previous
     current_header, current_rows, current_positions = current
-    old_numbers = dict(zip(previous_rows, previous_positions))
-    new_numbers = dict(zip(current_rows, current_positions))
+    # Escludere prima le occorrenze identiche rimaste sulla stessa riga.
+    # In caso di duplicati le posizioni residue individuano la riga cambiata.
+    old_at = dict(zip(previous_positions, previous_rows))
+    new_at = dict(zip(current_positions, current_rows))
+    old_numbers = {row: pos for pos, row in old_at.items() if new_at.get(pos) != row}
+    new_numbers = {row: pos for pos, row in new_at.items() if old_at.get(pos) != row}
     headers = dict(current_header)
     old_headers = dict(previous_header)
     for index in sorted(old_headers.keys() | headers.keys()):
