@@ -55,7 +55,10 @@ Il codice prima del primo punto identifica il gruppo. Per esempio, `M03`,
 conserva il codice completo. La suddivisione include le righe con un luogo
 che inizia per `M` e usa solo la colonna D per assegnarle al gruppo.
 La colonna Kit è identificata dall'intestazione sulla riga 3, sia nel formato
-storico (P) sia in quello aggiornato (R).
+storico (P) sia in quello aggiornato (R). Una colonna Kit mancante o duplicata
+interrompe l’elaborazione prima della generazione delle distinte. La cella F1 deve
+contenere la commessa. Se la riga della data è vuota, i dati iniziano comunque
+alla riga 4.
 
 Per ogni gruppo si generano XLSX, PDF e un CSV NAVISION denominato
 `<commessa-o-kit>_<luogo>.csv`. Per evitare di mescolare output precedenti
@@ -75,6 +78,7 @@ raccoglie le righe con E o F vuota e quelle in cui A o B è vuota oppure
 B non inizia con il valore di A.
 Segnala anche le righe con una quantità diversa da 1, vuota o non numerica
 in colonna J (Qtà), e quelle contrassegnate con `X` in colonna O (Obsoleto).
+Il controllo quantità accetta anche `1,00` e `1.0` e segnala testi come `1_`.
 Ogni riga sorgente viene riportata una sola volta, anche con più anomalie.
 Raccoglie le ripetizioni dell'intestazione della riga 3, che vengono
 escluse dalle distinte e dal controllo della colonna Q.
@@ -97,6 +101,21 @@ Al primo utilizzo, una cartella `STORICO_DISTINTE` esistente viene rinominata
 se la nuova cartella non esiste ancora.
 
 Nei report delle modifiche, il foglio `0` conserva i contenuti e l'impaginazione del modello. Il programma compila il foglio `1` predisposto nel modello con le differenze tra gli storici `_0` e `_1`. Per ogni versione successiva aggiunge un foglio con il numero dello storico, per esempio `2` per le differenze tra `_1` e `_2`.
+
+### Recupero del report macchina e dei report kit
+
+Il programma archivia la versione della distinta prima di pubblicare il report.
+Se il salvataggio si interrompe, chiudere il file eventualmente aperto e rilanciare
+l’elaborazione. Il programma ricostruisce i confronti mancanti dalle versioni
+consecutive dello storico macchina o kit, anche se la distinta non è cambiata.
+Se manca tutto il report, usa il modello selezionato. Eventuali annotazioni
+manuali del file cancellato non sono presenti negli storici.
+
+Se una vecchia elaborazione ha già scritto un foglio senza archiviare la relativa
+versione, il programma verifica i valori del confronto prima di completare lo
+storico. Se i dati divergono, conserva il foglio e segnala il conflitto.
+Per ricostruire un confronto servono entrambe le versioni originali. Se manca
+una versione necessaria o la numerazione è ambigua, verificare gli archivi.
 
 Il confronto dei report copre le colonne da A a R. Le righe con la stessa posizione (colonne A–E) mostrano i campi cambiati e il valore precedente tra parentesi. Nei report macchina e kit le aggiunte sono verdi e le rimozioni rosse da A a R, comprese le celle vuote. Il codice articolo abbinato resta giallo sia sulla riga aggiunta sia su quella rimossa. Se scompare l'ultima riga di un luogo, vengono eliminati gli export di quel luogo. Lo storico del kit registra anche la rimozione dell'ultimo articolo.
 

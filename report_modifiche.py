@@ -12,7 +12,7 @@ from controllo_colori import apply_colors, clear_change_fills
 from template_paths import REPORT_TEMPLATE_PATH
 from utility import (
     DESIGNATION_INDEX, EXPECTED_COLUMNS, TRAILING_HEADERS, copy_worksheet_with_images,
-    load_template, save_workbook_atomic,
+    KIT_INDEX, VERSIONED_XLSX, get_structure_from_xlsx, load_template, save_workbook_atomic,
 )
 
 
@@ -77,13 +77,6 @@ def write_report_differences(sheet, previous_rows, current_rows):
         row_number += 1
 
 
-def create_change_report(path, version, previous_rows, current_rows, name, date, *, template_path):
-    workbook, sheet = open_change_report(path, version, template_path=template_path)
-    sheet["F1"], sheet["F2"] = name, date
-    write_report_differences(sheet, previous_rows, current_rows)
-    return save_change_report(workbook, sheet, path, version)
-
-
 def write_change_row(sheet, row, values, *, fill=None, font=None):
     for column, value in enumerate(values, start=1):
         cell = sheet.cell(row=row, column=column, value=value)
@@ -112,7 +105,7 @@ def _clear_change_rows(sheet, *, reset_styles=True):
                     cell._style = copy(blank_cell._style)
 
 
-def open_change_report(path, version, *, template_path=REPORT_TEMPLATE_PATH):
+def open_change_report(path, *, template_path=REPORT_TEMPLATE_PATH):
     existing_report = Path(path).is_file()
     if existing_report:
         workbook = load_workbook(path)
@@ -128,6 +121,10 @@ def open_change_report(path, version, *, template_path=REPORT_TEMPLATE_PATH):
         workbook.move_sheet(base, offset=-workbook.index(base))
         base.title = "0"
 
+    return workbook, base
+
+
+def _prepare_sheet(workbook, base, version, existing_report):
     layout = workbook["1"] if "1" in workbook.sheetnames else base
     if version == 1 and layout is not base and (not existing_report or not _has_changes(layout)):
         sheet = layout
@@ -140,7 +137,7 @@ def open_change_report(path, version, *, template_path=REPORT_TEMPLATE_PATH):
         cell = sheet.cell(row=3, column=column, value=header)
         if not cell.has_style:
             cell._style = copy(sheet.cell(row=3, column=DESIGNATION_INDEX + 1)._style)
-    return workbook, sheet
+    return sheet
 
 
 def _align_existing_sheets(workbook, previous_version):
@@ -170,28 +167,88 @@ def _activate_last_sheet(workbook):
     return changed
 
 
-def save_change_report(workbook, sheet, path, version):
-    """Colora e salva il report una sola volta, dopo aver scritto le differenze."""
-    try:
-        has_changes = _has_changes(sheet)
+def _restore_sheets(workbook, base, history, latest, kit, existing_report):
+    """Recupera solo i confronti mancanti, senza riscrivere i fogli già compilati."""
+    if latest < 1:
+        return []
+    archives = {}
+    for path in history.iterdir():
+        match = VERSIONED_XLSX.fullmatch(path.name)
+        if match and not path.name.startswith("~$") and path.is_file():
+            version = int(match["version"])
+            if version in archives:
+                raise ValueError(f"Versione {version} duplicata in {history}.")
+            archives[version] = path
+
+    if latest not in archives or min(archives) > 1:
+        raise ValueError(f"Storico incompleto in {history}. Verificare le versioni disponibili.")
+
+    # Nei vecchi archivi la prima versione può essere _1.
+    restored = []
+    previous = None
+    for version in range(min(archives) + 1, latest + 1):
         title = str(version)
+        if existing_report and title in workbook.sheetnames and _has_changes(workbook[title]):
+            previous = None
+            continue
+        if version not in archives or version - 1 not in archives:
+            raise ValueError(f"Storico incompleto in {history}. Impossibile ricostruire il foglio {title}.")
+        if previous is None:
+            previous = get_structure_from_xlsx(archives[version - 1])
+        current = get_structure_from_xlsx(archives[version])
+        sheet = _prepare_sheet(workbook, base, version, existing_report or bool(restored))
+        if title in workbook.sheetnames and workbook[title] is not sheet:
+            workbook.remove(workbook[title])
+        sheet.title = title
+        sheet["F1"], sheet["F2"] = current[0][5], current[1][5]
+        write_report_differences(sheet, (r for r in previous[3:] if r[KIT_INDEX] == kit),
+                                 (r for r in current[3:] if r[KIT_INDEX] == kit))
+        apply_colors(sheet)
+        restored.append(sheet)
+        previous = current
+    return restored
+
+
+def _data_values(sheet):
+    return [tuple("" if cell.value is None else str(cell.value) for cell in row)
+            for row in sheet.iter_rows(min_row=4, max_col=EXPECTED_COLUMNS)
+            if any(cell.value is not None for cell in row)]
+
+
+def create_change_report(path, version, previous_rows, current_rows, name, date, *,
+                         template_path, history, archive, kit=""):
+    existing = Path(path).is_file()
+    workbook, base = open_change_report(path, template_path=template_path)
+    try:
         repaired = _align_existing_sheets(workbook, version - 1)
-        if has_changes:
-            if sheet.title != title and title in workbook.sheetnames:
-                existing = workbook[title]
-                if _has_changes(existing):
-                    raise ValueError(f"Il foglio {title} esiste già nel report {path}.")
-                workbook.remove(existing)
+        sheets = _restore_sheets(workbook, base, history, version - 1, kit, existing)
+        sheet = _prepare_sheet(workbook, base, version, existing or bool(sheets))
+        sheet["F1"], sheet["F2"] = name, date
+        write_report_differences(sheet, previous_rows, current_rows)
+        changed = _has_changes(sheet)
+        title = str(version)
+        if title in workbook.sheetnames and workbook[title] is not sheet:
+            prior = workbook[title]
+            if _has_changes(prior):
+                # Vecchie versioni potevano pubblicare il report prima dello storico.
+                if _data_values(prior) != _data_values(sheet):
+                    raise ValueError(f"Il foglio {title} di {path} non corrisponde alla distinta. "
+                                     "Verificare lo storico prima di proseguire.")
+                workbook.remove(sheet)
+                sheet = prior
+            elif changed:
+                workbook.remove(prior)
+        if changed:
             sheet.title = title
             apply_colors(sheet)
-            _activate_last_sheet(workbook)
-            save_workbook_atomic(workbook, path, fit_sheets=(sheet,))
-            return True
-        if sheet.title != title and (repaired or Path(path).is_file()):
+            sheets.append(sheet)
+            # Se il report è bloccato, al rilancio il confronto è recuperabile.
+            archive()
+        elif sheet.title != title:
             workbook.remove(sheet)
-            selection_changed = _activate_last_sheet(workbook)
-            if repaired or selection_changed:
-                save_workbook_atomic(workbook, path, fit_sheets=())
-        return False
+        if existing or sheets:
+            selected = _activate_last_sheet(workbook)
+            if sheets or repaired or selected:
+                save_workbook_atomic(workbook, path, fit_sheets=sheets)
     finally:
         workbook.close()

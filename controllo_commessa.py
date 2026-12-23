@@ -1,5 +1,6 @@
 """Confronto della distinta macchina con l'ultima versione dello storico."""
 
+from functools import partial
 from pathlib import Path
 
 from report_modifiche import create_change_report
@@ -26,12 +27,12 @@ def controllo_commessa(workbook_path, *, template_path=REPORT_TEMPLATE_PATH):
     version = next_history_version(latest)
     previous = get_structure_from_xlsx(storico / latest)[3:]
     current = get_structure_from_xlsx(composition)[3:]
-    changed = create_change_report(
+    create_change_report(
         "MODIFICHE_DISTINTA.xlsx", version,
         (row for row in previous if not row[KIT_INDEX]),
         (row for row in current if not row[KIT_INDEX]),
         name, source[1][5], template_path=template_path,
+        history=storico,
+        archive=partial(save_history_version, storico, workbook_path, composition, version=version),
     )
-    if changed:
-        save_history_version(storico, workbook_path, composition, version=version)
     print("completato!")

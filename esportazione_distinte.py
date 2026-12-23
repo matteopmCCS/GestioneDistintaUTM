@@ -48,8 +48,11 @@ def has_value(value):
 
 
 def is_unit_quantity(value):
+    text = str(value).strip().replace(",", ".")
+    if "_" in text:  # Decimal accetta separatori Python anche in "1__".
+        return False
     try:
-        return Decimal(str(value).strip().replace(",", ".")) == 1
+        return Decimal(text) == 1
     except InvalidOperation:
         return False
 
